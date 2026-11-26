@@ -122,7 +122,8 @@ const ROSTER = [
   'mooni', 'omar', 'mamu', 'pineapple', 'blueberry-cow', 'bessie', 'mel',
   'cheryl', 'ronnie', 'connor', 'lazy-harp-seal', 'me', 'devin',
   'grandpa-herbie', 'sophie', 'carrie', 'butt-nugget', 'pip', 'pep',
-  'ronnie-s-milk', 'poppy', 'prissy', 'harmony'
+  'ronnie-s-milk', 'poppy', 'prissy', 'harmony',
+  'harvest'   // limited time (Thanksgiving 2026); his bests stay on the board after he goes
 ];
 
 function slugify(name) {

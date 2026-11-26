@@ -144,6 +144,27 @@ results screen says how far you are from the next buddy you can buy.
 Mallows and unlocks live on the phone, like the squad book, under
 `squishMallows` and `squishUnlocked`.
 
+### Limited-time events
+
+`EVENTS` in `src/game.js` lists them, each with a start and end time, its
+buddies, a sale and a theme. They run off the player's clock. While one is on:
+
+- its buddies are free for everybody, in their own section at the top of the
+  picker, and they fall from the sky like any other friend;
+- every unlock price is cut by `sale` (rounded to a tidy 5), shown with the old
+  price struck through;
+- `#app` gets a `theme-<name>` class the stylesheet dresses up, and the title
+  screen shows the event's greeting and banner.
+
+When it ends, an event buddy keeps its saved records (and its per-buddy board)
+but has no tile and never falls again. Event buddies are appended to `CHARS`
+like anyone else and added to `ROSTER` and `sw.js`, but never put in `TIERS`.
+
+**Thanksgiving 2026** runs from Thanksgiving Day to the end of Thursday
+3 December (US Pacific): Harvest the turkey (Bountiful: mallows fall 50% more
+often), autumn colours with pumpkins and falling leaves, and 30% off every
+buddy.
+
 ### Starting everyone over
 
 `SAVE_VERSION` at the top of `src/game.js` is the local equivalent of

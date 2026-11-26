@@ -49,7 +49,9 @@
     { name: "Ronnie's Milk", src: 'assets/buddies/ronnies-milk.webp' },
     { name: 'Poppy', src: 'assets/buddies/poppy.webp' },
     { name: 'Prissy', src: 'assets/buddies/prissy.webp' },
-    { name: 'Harmony', src: 'assets/buddies/harmony.webp' }
+    { name: 'Harmony', src: 'assets/buddies/harmony.webp' },
+    // limited time: only playable during his event, see EVENTS
+    { name: 'Harvest', src: 'assets/buddies/harvest.webp' }
   ];
 
   /* ---------------- buddy perks ----------------
@@ -151,7 +153,11 @@
 
     'Harmony':        { t:'Owl Eyes',       d:'Sees where clouds will land',
                         shadows:1, busProof:1,
-                        long:'An owl sees everything. Every rain cloud, lightning cloud and bus throws a shadow on the ground beneath it that darkens as it gets closer, so you always know where the trouble is going to land. She sees in the dark too, so Herbie\u2019s bus can still knock her streak down but it cannot blind her.' }
+                        long:'An owl sees everything. Every rain cloud, lightning cloud and bus throws a shadow on the ground beneath it that darkens as it gets closer, so you always know where the trouble is going to land. She sees in the dark too, so Herbie\u2019s bus can still knock her streak down but it cannot blind her.' },
+
+    'Harvest':        { t:'Bountiful',      d:'Mallows fall 50% more often',
+                        mallowLuck:1.5,
+                        long:'A turkey who only visits for Thanksgiving week, and he brings the feast with him: mallows fall half as often again whenever you play him, so his week is the best time there is to save up. He is free for everybody while he is here and gone again after the 3rd of December, but anything you buy with his mallows is yours to keep.' }
   };
 
   const NO_PERK = { t:'Squishy', d:'A good all-rounder' };
@@ -191,8 +197,48 @@
     return -1;
   }
 
+  /* ---------------- limited-time events ----------------
+     An event runs off the player's own clock from start to end. While it is
+     on, its buddies are free for everybody and get a section of their own at
+     the top of the picker, they fall from the sky like anyone else, the
+     scenery takes on its theme, and a sale takes a share off every unlock.
+     Outside its window an event buddy keeps its saved records but has no
+     tile and never falls, so its face cannot turn up after it has gone.
+
+     Thanksgiving 2026: Harvest the turkey, autumn colours and falling leaves,
+     and 30% off every buddy, from Thanksgiving Day until the end of Thursday
+     3 December, US Pacific time. */
+  const EVENTS = [
+    {
+      id: 'thanksgiving2026',
+      name: 'Thanksgiving',
+      icon: '\uD83E\uDD83',
+      start: Date.UTC(2026, 10, 26, 0, 0),
+      end: Date.UTC(2026, 11, 4, 8, 0),
+      buddies: ['Harvest'],
+      sale: 0.30,
+      theme: 'autumn',
+      greeting: 'Happy Thanksgiving!',
+      banner: 'Harvest is here for one week only, and every buddy is 30% off!'
+    }
+  ];
+  const EVENT = EVENTS.filter(function(e){
+    const now = Date.now();
+    return now >= e.start && now < e.end;
+  })[0] || null;
+  const EVENT_IDS = [];         // every event buddy there has ever been
+  EVENTS.forEach(function(e){
+    e.buddies.forEach(function(n){
+      const i = CHARS.map(function(c){ return c.name; }).indexOf(n);
+      if(i > -1) EVENT_IDS.push(i);
+    });
+  });
+  const LIVE_EVENT_IDS = EVENT ? EVENT_IDS.filter(function(i){ return EVENT.buddies.indexOf(CHARS[i].name) > -1; }) : [];
+  function isEventBuddy(i){ return EVENT_IDS.indexOf(i) > -1; }
+
   const FALLABLE = CHARS.map(function(c, i){ return i; })
-    .filter(function(i){ return TWIN_IDS.indexOf(i) < 0 && PRIVATE_IDS.indexOf(i) < 0; });
+    .filter(function(i){ return TWIN_IDS.indexOf(i) < 0 && PRIVATE_IDS.indexOf(i) < 0; })
+    .filter(function(i){ return !isEventBuddy(i) || LIVE_EVENT_IDS.indexOf(i) > -1; });
   function perkOf(i){ return PERKS[CHARS[i].name] || NO_PERK; }
 
   /* ---------------- starters, tiers and mallows ----------------
@@ -241,17 +287,25 @@
       .filter(function(i){ return i > -1 && HIDDEN_IDS.indexOf(i) < 0; });
   });
   CHARS.forEach(function(c, i){
-    if(HIDDEN_IDS.indexOf(i) > -1) return;
+    if(HIDDEN_IDS.indexOf(i) > -1 || isEventBuddy(i)) return;
     if(!TIER_TILES.some(function(list){ return list.indexOf(i) > -1; })) TIER_TILES[TIERS.length - 1].push(i);
   });
   const TILE_ORDER = [].concat.apply([], TIER_TILES);
 
-  function priceOf(i){ return TIERS[TIER_OF[i]].price; }
+  function basePriceOf(i){ return TIERS[TIER_OF[i]].price; }
+  /* the sale price: rounded to a tidy 5, never below 5 */
+  function salePrice(p){ return EVENT && EVENT.sale ? Math.max(5, Math.round(p * (1 - EVENT.sale) / 5) * 5) : p; }
+  function priceOf(i){ return salePrice(basePriceOf(i)); }
+  function priceHtml(p){
+    const now = salePrice(p);
+    return now === p ? String(p) : '<s>' + p + '</s> <em>' + now + '</em>';
+  }
 
   let mallows = Math.max(0, parseInt(loadJSON('squishMallows', 0), 10) || 0);
   let unlocked = loadJSON('squishUnlocked', {});
   if(!unlocked || typeof unlocked !== 'object') unlocked = {};
   function isUnlocked(i){
+    if(isEventBuddy(i)) return LIVE_EVENT_IDS.indexOf(i) > -1;
     if(unlocked[i]) return true;
     const m = swapPartner(i);
     return m >= 0 && !!unlocked[m];
@@ -263,6 +317,7 @@
      if it ever has fewer than two */
   function gateFor(t){ return t === 0 ? 0 : Math.min(TIER_GATE, TIER_TILES[t - 1].length); }
   function tierOpen(t){ return t === 0 || ownedIn(t - 1) >= gateFor(t); }
+  // event buddies do not count: everybody still chooses a starter first
   function hasStarter(){ return TILE_ORDER.some(isUnlocked); }
 
   /* a little marshmallow with a face; outline white in the sky, pink on a card */
@@ -1098,6 +1153,35 @@
   function fallerSize(){ return Math.max(58, Math.min(104, W * 0.115)); }
   window.addEventListener('resize', resize);
 
+  /* The event's look: a class on #app that the stylesheet themes, a greeting
+     and banner on the title screen, and for autumn a few leaves drifting
+     down behind the action. */
+  function applyEvent(){
+    if(!EVENT) return;
+    app.classList.add('theme-' + EVENT.theme);
+    const eb = document.querySelector('#screenTitle .eyebrow');
+    if(eb) eb.textContent = EVENT.icon + ' ' + EVENT.greeting;
+    const banner = document.getElementById('eventBanner');
+    if(banner){ banner.textContent = EVENT.banner; banner.classList.remove('hidden'); }
+    if(EVENT.theme === 'autumn' && !reduceMotion){
+      const holder = document.createElement('div');
+      holder.id = 'leaves';
+      holder.setAttribute('aria-hidden', 'true');
+      const kinds = ['\uD83C\uDF41', '\uD83C\uDF42'];
+      for(let n = 0; n < 12; n++){
+        const l = document.createElement('span');
+        l.className = 'leaf';
+        l.textContent = kinds[n % 2];
+        l.style.left = (Math.random() * 96) + '%';
+        l.style.fontSize = (16 + Math.random() * 14) + 'px';
+        l.style.animationDuration = (9 + Math.random() * 9).toFixed(1) + 's, ' + (2.4 + Math.random() * 2).toFixed(1) + 's';
+        l.style.animationDelay = (-Math.random() * 18).toFixed(1) + 's, ' + (-Math.random() * 4).toFixed(1) + 's';
+        holder.appendChild(l);
+      }
+      world.insertBefore(holder, document.getElementById('stage'));
+    }
+  }
+
   function makeFlowers(){
     const holder = document.getElementById('flowers');
     holder.innerHTML = '';
@@ -1127,7 +1211,7 @@
       '<span class="perk"><b>' + pk.t + '</b>' + pk.d + '</span>' +
       (swapPartner(i) >= 0 ? '<span class="twin">2 taps</span>' : '') +
       (open ? '' : sealed ? '<span class="lock">Tier ' + (TIER_OF[i] + 1) + '</span>'
-                          : '<span class="lock">' + mallowIcon() + priceOf(i) + '</span>');
+                          : '<span class="lock' + (priceOf(i) < basePriceOf(i) ? ' sale' : '') + '">' + mallowIcon() + priceOf(i) + '</span>');
   }
 
   function selectTile(b){
@@ -1174,12 +1258,23 @@
       if(own.length) picked = own[0];
     }
     buddyGrid.innerHTML = '';
+    if(EVENT && LIVE_EVENT_IDS.length){
+      const eh = document.createElement('p');
+      eh.className = 'tierhead event';
+      eh.innerHTML = '<b>' + EVENT.icon + ' ' + EVENT.name + ' \u00B7 limited</b><small>free for everyone this week</small>';
+      buddyGrid.appendChild(eh);
+      LIVE_EVENT_IDS.forEach(function(i){
+        const b = makeTile(i);
+        b.classList.add('eventbuddy');
+        buddyGrid.appendChild(b);
+      });
+    }
     TIERS.forEach(function(t, k){
       const open = tierOpen(k);
       const h = document.createElement('p');
       h.className = 'tierhead' + (open ? '' : ' shut');
       h.innerHTML = '<b>Tier ' + (k + 1) + ' \u00B7 ' + t.name + '</b><small>' +
-        (open ? mallowIcon() + t.price + ' each'
+        (open ? mallowIcon() + priceHtml(t.price) + ' each'
               : '\uD83D\uDD12 own ' + gateFor(k) + ' from Tier ' + k + ' to open') + '</small>';
       buddyGrid.appendChild(h);
       TIER_TILES[k].forEach(function(i){ buddyGrid.appendChild(makeTile(i)); });
@@ -1203,7 +1298,7 @@
     const p = priceOf(picked);
     startBtn.classList.add('buy');
     if(mallows >= p){
-      startBtn.innerHTML = 'Unlock for ' + p + ' ' + mallowIcon();
+      startBtn.innerHTML = 'Unlock for ' + priceHtml(basePriceOf(picked)) + ' ' + mallowIcon();
     } else {
       startBtn.classList.add('short');
       startBtn.innerHTML = (p - mallows) + ' more ' + mallowIcon() + ' to unlock';
@@ -2048,7 +2143,7 @@
       ? (0.05 + 0.03 * d) * (perk.mimicRate || 1) : 0;
 
     // a mallow now and then: the currency, so it never stops falling
-    const mallowC = elapsed > 4 ? MALLOW_RATE : 0;
+    const mallowC = elapsed > 4 ? MALLOW_RATE * (perk.mallowLuck || 1) : 0;
 
     let kind = 'friend';
     if(r < starC) kind = 'star';
@@ -3304,6 +3399,7 @@
   }
 
   renderWallets();
+  applyEvent();
   const ruleMallow = document.getElementById('ruleMallow');
   if(ruleMallow) ruleMallow.innerHTML = mallowIcon();
   buildPwChips();
