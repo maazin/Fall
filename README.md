@@ -144,6 +144,16 @@ results screen says how far you are from the next buddy you can buy.
 Mallows and unlocks live on the phone, like the squad book, under
 `squishMallows` and `squishUnlocked`.
 
+### Treasure chests
+
+Very rarely a little pink-and-gold treasure chest falls instead of a friend
+(`CHEST_RATE`, roughly one run in eight): never in the first 20 seconds, at
+most one a run, and gone for good if it hits the ground. Catch it and it opens
+over the results screen, shaking first so the prize is a surprise, and unlocks
+a buddy at random from the tiers you can already buy from. It is a free unlock,
+never a way to skip a tier. If you already own everyone buyable, it holds
+`CHEST_MALLOWS` (60) mallows instead.
+
 ### Limited-time events
 
 `EVENTS` in `src/game.js` lists them, each with a start and end time, its

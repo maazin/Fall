@@ -1012,3 +1012,46 @@ h2{
 @keyframes leafFall{to{top:105%}}
 @keyframes leafSway{from{transform:translateX(-18px) rotate(-25deg)}to{transform:translateX(18px) rotate(30deg)}}
 #app.night #leaves{opacity:.35}
+
+/* ---------------- treasure chests ---------------- */
+.faller.chest .art{animation:chestWobble .9s ease-in-out infinite}
+@keyframes chestWobble{0%,100%{transform:rotate(-7deg) scale(1)}50%{transform:rotate(7deg) scale(1.06)}}
+.tally li.chest b{color:#C98A0A;display:inline-flex;align-items:center;gap:4px}
+
+#chestReveal{
+  /* above the results screen it opens over (screens sit at 50) */
+  position:absolute;inset:0;z-index:60;display:grid;place-items:center;padding:16px;
+  background:rgba(75,42,85,.5);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);
+  font-family:"Baloo 2",sans-serif;text-align:center;
+}
+#chestReveal.hidden{display:none}
+#chestReveal .box{
+  background:var(--cream);border:6px solid #fff;border-radius:32px;padding:22px 26px 24px;
+  box-shadow:0 12px 0 rgba(75,42,85,.22);max-width:340px;width:100%;
+  animation:chestBoxIn .35s cubic-bezier(.2,1.5,.4,1);
+}
+@keyframes chestBoxIn{from{transform:scale(.7);opacity:0}}
+#chestReveal h3{font-size:clamp(24px,6vw,32px);color:var(--plum);margin:6px 0 4px;line-height:1.1}
+#chestReveal p{font-weight:700;color:var(--plum-soft);margin:0 0 6px;font-size:14px;line-height:1.4}
+.chestbox{position:relative;width:200px;height:230px;margin:0 auto}
+#chestArt{position:absolute;left:35px;bottom:0;width:130px;height:130px;overflow:visible;filter:drop-shadow(0 0 16px rgba(255,197,60,.9))}
+.chestbox:not(.open) #chestArt{animation:chestShake .3s ease-in-out infinite}
+@keyframes chestShake{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+#chestArt .lid{transform-box:fill-box;transform-origin:85% 100%;transition:transform .45s cubic-bezier(.2,1.6,.4,1)}
+.chestbox.open #chestArt .lid{transform:translate(6px,-18px) rotate(24deg)}
+/* the prize sits inside the chest until the lid goes, then pops out */
+/* in front of the chest, rising out of it once the lid is off */
+#chestBuddy,#chestMallows{
+  position:absolute;left:50%;bottom:40px;width:118px;z-index:2;
+  transform:translate(-50%,40px) scale(.2);opacity:0;
+  transition:transform .6s cubic-bezier(.2,1.7,.4,1) .15s,opacity .2s ease .15s;
+}
+#chestMallows{display:flex;align-items:center;justify-content:center;gap:4px;font-size:30px;color:#D2589A}
+#chestMallows .mlw{width:44px;height:40px}
+#chestBuddy.hidden,#chestMallows.hidden{display:none}
+.chestbox.open #chestBuddy,.chestbox.open #chestMallows{transform:translate(-50%,-62px) scale(1);opacity:1}
+.chestbox.open #chestBuddy{filter:drop-shadow(0 6px 10px rgba(75,42,85,.25))}
+@media (prefers-reduced-motion: reduce){
+  .faller.chest .art,.chestbox:not(.open) #chestArt{animation:none}
+}
+#chestBtn.waiting{visibility:hidden}

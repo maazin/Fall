@@ -143,9 +143,9 @@
                         pairOnly:1, pairPay:4, heartLuck:1.6,
                         long:'A carton of milk is no good on its own, so it calls Ronnie and nobody else: every single friend that falls is him, and each one pays 4 on top of your streak. Playing the milk is the only way to see him fall at all, the same way he is the only one who ever sees a carton. Hazards and bubbles are unchanged, so the sky still has everything in it except other squishmallows.' },
 
-    'Poppy':          { t:'When Pigs Fly',  d:'A fifth multiplier, x5 at 30',
+    'Poppy':          { t:'Sky High',       d:'A fifth multiplier, x5 at 30',
                         top:30,
-                        long:'Everybody else tops out at x4. Poppy has wings, so her streak keeps climbing: hold it to 30 catches and every catch pays x5. It is the highest multiplier in the game, but nothing about getting there is easier, so it only pays off if you can keep a streak alive through the storm.' },
+                        long:'Everybody else tops out at x4. Poppy is a pegasus, so her streak keeps flying higher: hold it to 30 catches and every catch pays x5. It is the highest multiplier in the game, but nothing about getting there is easier, so it only pays off if you can keep a streak alive through the storm.' },
 
     'Prissy':         { t:'Centre Stage',   d:'Dead-centre catches pay 2 extra',
                         centre:2,
@@ -328,6 +328,31 @@
       '<path d="M45 67c2.5 3 7.5 3 10 0" stroke="#4B2A55" stroke-width="3.4" fill="none" stroke-linecap="round"/>' +
       '<ellipse cx="34" cy="66" rx="4.5" ry="2.6" fill="#FF9EC7" opacity=".85"/><ellipse cx="66" cy="66" rx="4.5" ry="2.6" fill="#FF9EC7" opacity=".85"/>';
   }
+  /* ---------------- treasure chests ----------------
+     Very rarely a little treasure chest falls instead of a friend: at most
+     one a run, never in the first CHEST_AFTER seconds, and gone for good if
+     it hits the ground. Catch it and it opens at the end of the run to
+     unlock a buddy at random from the tiers you can already buy from, so it
+     is a free unlock but never a way to skip a tier. If there is nobody left
+     to win, it is full of mallows instead. */
+  const CHEST_RATE = 0.0035;      // share of spawns, roughly one run in eight
+  const CHEST_AFTER = 20;         // seconds into a run before one can fall
+  const CHEST_MALLOWS = 60;       // the prize when every buyable buddy is owned
+  let chestSeen = false;          // one has fallen this run
+  let runChest = false;           // and you caught it
+  function chestArt(lidClass){
+    return '<g class="' + (lidClass || '') + '">' +
+        '<path d="M16 47V39Q16 22 50 22Q84 22 84 39V47Z" fill="#FF9CC8" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>' +
+        '<rect x="27" y="23" width="8" height="24" fill="#FFC53C"/><rect x="65" y="23" width="8" height="24" fill="#FFC53C"/>' +
+      '</g>' +
+      '<rect x="16" y="45" width="68" height="40" rx="8" fill="#FF7FB5" stroke="#fff" stroke-width="5"/>' +
+      '<rect x="27" y="47" width="8" height="36" fill="#FFC53C"/><rect x="65" y="47" width="8" height="36" fill="#FFC53C"/>' +
+      '<rect x="41" y="40" width="18" height="17" rx="4" fill="#FFD84D" stroke="#fff" stroke-width="3"/>' +
+      '<circle cx="50" cy="47" r="2.8" fill="#8A3D12"/><rect x="49" y="48" width="2" height="5" rx="1" fill="#8A3D12"/>' +
+      '<circle cx="42" cy="68" r="3.2" fill="#4B2A55"/><circle cx="58" cy="68" r="3.2" fill="#4B2A55"/>' +
+      '<path d="M45 74c2.5 3 7.5 3 10 0" stroke="#4B2A55" stroke-width="3.2" fill="none" stroke-linecap="round"/>';
+  }
+
   function mallowIcon(){
     return '<svg class="mlw" viewBox="14 24 72 64" aria-hidden="true">' + mallowArt('#E9A6C6') + '</svg>';
   }
@@ -1821,7 +1846,7 @@
     waveIdx = 0; paused = false; trailT = 0; mercyT = 0; dragId = -1;
     comboT = 0; bestCombo = 0; bossCleared = false; mimicsCaught = 0; purseUses = 0;
     pw.magnet = 0; pw.slow = 0; pw.x2 = 0; pw.blaster = 0;
-    runCaught = {}; runMallows = 0;
+    runCaught = {}; runMallows = 0; chestSeen = false; runChest = false;
     if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
     app.scrollLeft = 0; app.scrollTop = 0;    // belt and braces where overflow:clip is missing
     blindOn = !!perk.blind; lastBlindX = -999; earT = 0; busBlindT = 0;
@@ -2144,6 +2169,8 @@
 
     // a mallow now and then: the currency, so it never stops falling
     const mallowC = elapsed > 4 ? MALLOW_RATE * (perk.mallowLuck || 1) : 0;
+    // and once in a long while, a treasure chest
+    const chestC = (!chestSeen && elapsed > CHEST_AFTER) ? CHEST_RATE : 0;
 
     let kind = 'friend';
     if(r < starC) kind = 'star';
@@ -2153,6 +2180,7 @@
     else if(r < starC + boltC + rainC + busC + pwC) kind = pickPowerUp();
     else if(r < starC + boltC + rainC + busC + pwC + mimicC) kind = 'mimic';
     else if(r < starC + boltC + rainC + busC + pwC + mimicC + mallowC) kind = 'mallow';
+    else if(r < starC + boltC + rainC + busC + pwC + mimicC + mallowC + chestC){ kind = 'chest'; chestSeen = true; }
 
     if(kind === 'bus'){
       // a bus is a big thing, so it gets a bigger box and is kept off the edges
@@ -2244,6 +2272,11 @@
         ? mate
         : FALLABLE[(Math.random() * FALLABLE.length) | 0];
       el.innerHTML = '<div class="art"><img src="' + CHARS[ci].src + '" alt=""></div>';
+    } else if(kind === 'chest'){
+      el.classList.add('chest');
+      el.innerHTML = '<div class="art"><svg viewBox="0 0 100 100" style="width:100%;height:100%;filter:drop-shadow(0 0 12px rgba(255,197,60,.95))">' +
+        chestArt() + '</svg></div>';
+      sfx.star(atX);
     } else if(kind === 'mallow'){
       el.classList.add('mallow');
       el.innerHTML = '<div class="art"><svg viewBox="0 0 100 100" style="width:100%;height:100%;filter:drop-shadow(0 0 9px rgba(255,158,199,.95))">' +
@@ -2532,6 +2565,16 @@
 
     /* A mallow is pocket money, not points: it does not touch the score or
        the streak, it just goes in the jar for the end of the run. */
+    if(f.kind === 'chest'){
+      runChest = true;
+      ripple(cx, cy, f.size * 1.8, 'rgba(255,216,77,.95)');
+      floatText('TREASURE! \uD83C\uDF81', cx, cy, 'star');
+      burst(cx, cy, ['#FFC53C','#FFD84D','#FF9CC8','#FFF'], 30, 'spark');
+      shake(0.2); freeze(0.08);
+      sfx.comboUp(4); buzz(HAPTIC.comboUp);
+      return;
+    }
+
     if(f.kind === 'mallow'){
       runMallows++;
       ripple(cx, cy, f.size * 1.3, 'rgba(255,201,225,.95)');
@@ -2918,8 +2961,10 @@
     stepWarns(dt);
     stepBusBlind(dt);
 
-    // motion trail
-    if(!reduceMotion){
+    /* Motion trail. The plain white one is decoration and goes with Reduce
+       Motion. Mooni's rainbow is not: it is how you can tell her dash is on,
+       so it stays, just shorter. */
+    if(!reduceMotion || perk.trail){
       const vel = Math.abs(px - lastPx) / Math.max(dt, 0.001);
       trailT -= dt;
       if(perk.trail){
@@ -2946,7 +2991,7 @@
               particles.push({
                 x: x, y: top + band * (k + 0.5),
                 vx: 0, vy: 0, g: 0, a: a,
-                r: band * 0.8, life: 0.4, age: 0,
+                r: band * 0.8, life: reduceMotion ? 0.22 : 0.4, age: 0,
                 c: RAINBOW[k], spin: 0, shape: 'blob'
               });
             }
@@ -3118,6 +3163,10 @@
         // a friend slipping past no longer breaks the streak, because with several
         // falling at once that made the multiplier unreachable. The streak now
         // lives on the catch timer and breaks only when you take damage.
+        if(f.kind === 'chest' && f.y < H + f.size * 2){
+          floatText('the chest got away!', f.x, groundY - f.size, 'bad');
+          sfx.bad(f.x);
+        }
         if(f.kind === 'friend'){
           // a quiet note so a drop you did not see still registers as a loss
           if(f.y < H + f.size * 2) sfx.miss(f.x + wob);
@@ -3331,6 +3380,24 @@
       }
       tallyRow('Mallows', why.join(' \u00B7 '), '+' + gotMallows + ' ' + mallowIcon(), 'mallow');
     }
+    // a treasure chest caught this run: a buddy from the tiers you can buy from
+    let chestPrize = null;
+    if(runChest){
+      const pool = TILE_ORDER.filter(function(i){ return !isUnlocked(i) && tierOpen(TIER_OF[i]); });
+      if(pool.length){
+        const won = pool[(Math.random() * pool.length) | 0];
+        unlocked[won] = 1;
+        saveJSON('squishUnlocked', unlocked);
+        buildPicker();
+        chestPrize = { ci: won };
+        tallyRow('Treasure chest', 'opened it: ' + CHARS[won].name + ' is yours!', '\uD83C\uDF81', 'chest');
+      } else {
+        mallows += CHEST_MALLOWS;
+        saveJSON('squishMallows', mallows);
+        chestPrize = { mallows: CHEST_MALLOWS };
+        tallyRow('Treasure chest', 'full of mallows', '+' + CHEST_MALLOWS + ' ' + mallowIcon(), 'chest');
+      }
+    }
     renderWallets();
 
     // leaderboard
@@ -3386,7 +3453,54 @@
     askOrPost(score);
     show(screenOver);
     setTimeout(function(){ sfx.fanfare(); if(tier >= 2 && !reduceMotion) confetti(); }, 260);
+    if(chestPrize) setTimeout(function(){ openChest(chestPrize); }, 900);
   }
+
+  /* The chest opens on top of the results: it wobbles, the lid flies up and
+     whoever was inside pops out. */
+  const chestReveal = document.getElementById('chestReveal');
+  function openChest(prize){
+    const box = document.getElementById('chestBox');
+    const title = document.getElementById('chestTitle');
+    const text = document.getElementById('chestText');
+    const btn = document.getElementById('chestBtn');
+    document.getElementById('chestArt').innerHTML = chestArt('lid');
+    const img = document.getElementById('chestBuddy');
+    const m = document.getElementById('chestMallows');
+    if(prize.ci !== undefined){
+      img.src = CHARS[prize.ci].src;
+      img.classList.remove('hidden');
+      m.classList.add('hidden');
+    } else {
+      img.classList.add('hidden');
+      m.innerHTML = mallowIcon() + '<b>+' + prize.mallows + '</b>';
+      m.classList.remove('hidden');
+    }
+    // no spoilers: the name only appears once the lid is off
+    title.textContent = 'Treasure chest!';
+    text.textContent = 'Something is rattling around inside\u2026';
+    btn.classList.add('waiting');
+    box.classList.remove('open'); void box.offsetWidth;
+    chestReveal.classList.remove('hidden');
+    sfx.mischief();
+    setTimeout(function(){
+      if(prize.ci !== undefined){
+        title.textContent = 'You found ' + CHARS[prize.ci].name + '!';
+        text.textContent = perkOf(prize.ci).t + ': ' + perkOf(prize.ci).d + '. Unlocked and ready to play.';
+      } else {
+        title.textContent = 'A chest full of mallows!';
+        text.textContent = 'You already own everyone you can buy right now, so it was packed with mallows instead.';
+      }
+      btn.classList.remove('waiting');
+      box.classList.add('open');
+      sfx.fanfare(); buzz(HAPTIC.comboUp);
+      if(!reduceMotion) confetti();
+    }, reduceMotion ? 0 : 900);
+  }
+  document.getElementById('chestBtn').addEventListener('click', function(){
+    sfx.tap();
+    chestReveal.classList.add('hidden');
+  });
 
   // roundRect fallback
   if(!ctx.roundRect){
@@ -3402,6 +3516,8 @@
   applyEvent();
   const ruleMallow = document.getElementById('ruleMallow');
   if(ruleMallow) ruleMallow.innerHTML = mallowIcon();
+  const ruleChest = document.getElementById('ruleChest');
+  if(ruleChest) ruleChest.innerHTML = '<svg viewBox="10 16 80 74" style="width:34px;height:32px">' + chestArt() + '</svg>';
   buildPwChips();
   makeFlowers();
   makeStars();
