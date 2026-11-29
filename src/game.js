@@ -1,11 +1,8 @@
 (function(){
   "use strict";
 
-  /* ---------------- save version ----------------
-     Bumping SAVE_VERSION starts every phone over: squad book, badges, bests,
-     saved runs, mallows and unlocks are cleared the first time the new
-     version loads. Settings and your board name are kept. Version 2 is the
-     relaunch with starters and tiers, where everybody begins from nothing. */
+  /* ---------------- save version ---------------- */
+  /* Bumping SAVE_VERSION starts every phone over: squad book, badges, bests, saved runs */
   const SAVE_VERSION = '2';
   const KEEP_KEYS = ['squishMuted', 'squishNoFlash', 'squishDiff', 'squishPlayer', 'squishSave'];
   try{
@@ -97,7 +94,7 @@
 
     'Ronnie':         { t:'Moo Muscle',     d:'One extra heart, and his milk',
                         hearts:1, heartLuck:2.4, pairOnly:1, pairPay:3,
-                        long:'You start with one heart more than the difficulty gives, and heart bubbles are far more likely to drop whenever you are hurt. The squad stays home for Ronnie: the only thing that falls for him is his own milk, every carton pays 3 on top of your streak, and nobody playing anybody else will ever see one. He does not turn up in their skies either. Rain, lightning, stars and bubbles come down as usual \u2014 it is only the friends that are all milk.' },
+                        long:'You start with one heart more than the difficulty gives, and heart bubbles are far more likely to drop whenever you are hurt. The squad stays home for Ronnie: the only thing that falls for him is his own milk, every carton pays 3 on top of your streak, and nobody playing anybody else will ever see one. He does not turn up in their skies either. Rain, lightning, stars and bubbles come down as usual. It is only the friends that are all milk.' },
 
     'Connor':         { t:'Storm Chaser',   d:'Late storm, long blaster',
                         storm:14, blastBoost:1.6,
@@ -197,22 +194,12 @@
     return -1;
   }
 
-  /* ---------------- limited-time events ----------------
-     An event runs off the player's own clock from start to end. While it is
-     on, its buddies are free for everybody and get a section of their own at
-     the top of the picker, they fall from the sky like anyone else, the
-     scenery takes on its theme, and a sale takes a share off every unlock.
-     Outside its window an event buddy keeps its saved records but has no
-     tile and never falls, so its face cannot turn up after it has gone.
-
-     Thanksgiving 2026: Harvest the turkey, autumn colours and falling leaves,
-     and 30% off every buddy, from Thanksgiving Day until the end of Thursday
-     3 December, US Pacific time. */
+  /* ---------------- limited-time events ---------------- */
+  /* An event runs off the player's own clock from start to end. */
   const EVENTS = [
     {
       id: 'thanksgiving2026',
       name: 'Thanksgiving',
-      icon: '\uD83E\uDD83',
       start: Date.UTC(2026, 10, 26, 0, 0),
       end: Date.UTC(2026, 11, 4, 8, 0),
       buddies: ['Harvest'],
@@ -241,25 +228,8 @@
     .filter(function(i){ return !isEventBuddy(i) || LIVE_EVENT_IDS.indexOf(i) > -1; });
   function perkOf(i){ return PERKS[CHARS[i].name] || NO_PERK; }
 
-  /* ---------------- starters, tiers and mallows ----------------
-     You start by choosing one of three starters, and everybody else is
-     locked. The rest are bought with mallows, tier by tier: a tier only opens
-     once you own TIER_GATE buddies from the one below it, so there is no
-     saving up and jumping straight to Poppy. The picker runs tier by tier,
-     weakest at the top, the ones that bend the game most at the bottom.
-
-     A pair's second half comes with the first: unlock ME and Devin is behind
-     her tile, unlock Ronnie and his milk comes too.
-
-     Mallows are the currency: little marshmallows that float down during a
-     run, and the only way to get them is to catch them. Nothing is handed
-     out for points or badges, so a run that pays is a run where you went and
-     got them. A few fall every run, enough that the second starter is a handful
-     of runs away and Mythic is a long road. They live on this phone only, like
-     the squad book.
-
-     Anybody missing from TIERS goes in the last tier at its price, so a new
-     buddy always has a home until someone decides where it belongs. */
+  /* ---------------- starters, tiers and mallows ---------------- */
+  /* You start by choosing one of three starters, and everybody else is locked. */
   const TIERS = [
     { name: 'Starters',    price: 15,   buddies: ['Omar', 'Sophie', 'Pep'] },
     { name: 'Squishlings', price: 25,   buddies: ['Lazy Harp Seal', 'Butt Nugget', 'Grandpa Herbie'] },
@@ -328,13 +298,8 @@
       '<path d="M45 67c2.5 3 7.5 3 10 0" stroke="#4B2A55" stroke-width="3.4" fill="none" stroke-linecap="round"/>' +
       '<ellipse cx="34" cy="66" rx="4.5" ry="2.6" fill="#FF9EC7" opacity=".85"/><ellipse cx="66" cy="66" rx="4.5" ry="2.6" fill="#FF9EC7" opacity=".85"/>';
   }
-  /* ---------------- treasure chests ----------------
-     Very rarely a little treasure chest falls instead of a friend: at most
-     one a run, never in the first CHEST_AFTER seconds, and gone for good if
-     it hits the ground. Catch it and it opens at the end of the run to
-     unlock a buddy at random from the tiers you can already buy from, so it
-     is a free unlock but never a way to skip a tier. If there is nobody left
-     to win, it is full of mallows instead. */
+  /* ---------------- treasure chests ---------------- */
+  /* Very rarely a little treasure chest falls instead of a friend: at most one a run, never in the first CHEST_AFTER seconds */
   const CHEST_RATE = 0.0035;      // share of spawns, roughly one run in eight
   const CHEST_AFTER = 20;         // seconds into a run before one can fall
   const CHEST_MALLOWS = 60;       // the prize when every buyable buddy is owned
@@ -351,6 +316,48 @@
       '<circle cx="50" cy="47" r="2.8" fill="#8A3D12"/><rect x="49" y="48" width="2" height="5" rx="1" fill="#8A3D12"/>' +
       '<circle cx="42" cy="68" r="3.2" fill="#4B2A55"/><circle cx="58" cy="68" r="3.2" fill="#4B2A55"/>' +
       '<path d="M45 74c2.5 3 7.5 3 10 0" stroke="#4B2A55" stroke-width="3.2" fill="none" stroke-linecap="round"/>';
+  }
+
+  /* Small icons drawn in the same style as the sprites, used wherever the UI
+     needs a symbol: buttons, the rules, badges, locks. */
+  const STAR_PATH = 'M50 6l12.6 25.6 28.3 4.1-20.5 20 4.9 28.2L50 70.6 24.7 83.9l4.9-28.2-20.5-20 28.3-4.1z';
+  const HEART_PATH = 'M50 84S16 62 16 40a17 17 0 0 1 34-8 17 17 0 0 1 34 8c0 22-34 44-34 44z';
+  const BOLT_PATH = 'M58 8L22 56h22l-8 36 40-52H52z';
+  function bubble(inner){
+    return '<circle cx="50" cy="50" r="44" fill="rgba(160,220,255,.35)" stroke="#9FD8F5" stroke-width="5"/>' +
+      '<path d="M27 34a27 27 0 0 1 15-12" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/>' +
+      '<g transform="translate(20 20) scale(.6)">' + inner + '</g>';
+  }
+  const ICONS = {
+    star:    '<path d="' + STAR_PATH + '" fill="#FFC53C" stroke="#E0A21C" stroke-width="5" stroke-linejoin="round"/>',
+    heart:   '<path d="' + HEART_PATH + '" fill="#FF4F9A" stroke="#D22A78" stroke-width="5" stroke-linejoin="round"/>',
+    bolt:    '<path d="' + BOLT_PATH + '" fill="#FFD84D" stroke="#E0A21C" stroke-width="5" stroke-linejoin="round"/>',
+    storm:   '<path d="M26 62a16 16 0 0 1 2-32 22 22 0 0 1 42-4 18 18 0 0 1 4 36z" fill="#8E9BB0" stroke="#6B7C90" stroke-width="5" stroke-linejoin="round"/>' +
+             '<path d="M54 56L42 74h10l-4 18 16-24H54z" fill="#FFD84D" stroke="#E0A21C" stroke-width="3.5" stroke-linejoin="round"/>',
+    squad:   '<circle cx="30" cy="58" r="20" fill="#FF8CC6" stroke="#fff" stroke-width="5"/><circle cx="70" cy="58" r="20" fill="#2FCBBD" stroke="#fff" stroke-width="5"/>' +
+             '<circle cx="50" cy="38" r="22" fill="#FFC53C" stroke="#fff" stroke-width="5"/>',
+    timer:   '<circle cx="50" cy="54" r="34" fill="#2FCBBD" stroke="#1E9C91" stroke-width="5"/><rect x="42" y="8" width="16" height="10" rx="3" fill="#1E9C91"/>' +
+             '<path d="M50 34v22l14 9" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round"/>',
+    sparkle: '<path d="M50 6Q56 44 94 50Q56 56 50 94Q44 56 6 50Q44 44 50 6z" fill="#FF8CE6" stroke="#E25BC8" stroke-width="4" stroke-linejoin="round"/>',
+    bubble:  bubble(''),
+    twins:   '<circle cx="50" cy="50" r="38" fill="#FF8CC6" stroke="#fff" stroke-width="5"/><path d="M50 12a38 38 0 0 1 0 76z" fill="#2B3A7A"/>' +
+             '<circle cx="50" cy="50" r="38" fill="none" stroke="#fff" stroke-width="5"/>',
+    swirl:   '<path d="M16 22h68M24 40h52M32 58h36M40 76h20M46 92h8" stroke="#8E9BB0" stroke-width="9" stroke-linecap="round"/>',
+    flame:   '<path d="M50 92c-20 0-32-14-32-30 0-16 12-24 16-38 6 10 10 14 14 14 0-12 6-24 16-32 0 18 18 30 18 54 0 18-12 32-32 32z" fill="#FF8A3D" stroke="#E0641C" stroke-width="5" stroke-linejoin="round"/>' +
+             '<path d="M50 84c-9 0-14-6-14-13s6-11 9-18c3 6 7 8 9 8 3 4 10 8 10 13 0 6-5 10-14 10z" fill="#FFD84D"/>',
+    pause:   '<rect x="26" y="20" width="16" height="60" rx="6" fill="currentColor"/><rect x="58" y="20" width="16" height="60" rx="6" fill="currentColor"/>',
+    sound:   '<path d="M16 38h16l20-16v56L32 62H16z" fill="currentColor" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>' +
+             '<path d="M64 36a20 20 0 0 1 0 28M74 26a34 34 0 0 1 0 48" stroke="currentColor" stroke-width="7" fill="none" stroke-linecap="round"/>',
+    mute:    '<path d="M16 38h16l20-16v56L32 62H16z" fill="currentColor" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>' +
+             '<path d="M64 38l22 24M86 38L64 62" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>',
+    lock:    '<path d="M32 44V32a18 18 0 0 1 36 0v12" stroke="currentColor" stroke-width="9" fill="none"/><rect x="20" y="42" width="60" height="46" rx="10" fill="currentColor"/>',
+    leaf:    '<path d="M50 6l9 20 17-8-4 20 20 4-16 14 8 16-20-4-4 22-10-16-10 16-4-22-20 4 8-16L8 42l20-4-4-20 17 8z" fill="currentColor"/><path d="M50 40v56" stroke="rgba(0,0,0,.25)" stroke-width="4" stroke-linecap="round"/>',
+    rain:    '<image href="assets/weather/rain.svg" x="0" y="0" width="100" height="100"/>',
+    cloudbolt: '<image href="assets/weather/bolt.svg" x="0" y="0" width="100" height="100"/>',
+    bus:     '<image href="assets/weather/bus.svg" x="0" y="0" width="100" height="100"/>'
+  };
+  function icon(name, cls){
+    return '<svg class="ico-svg' + (cls ? ' ' + cls : '') + '" viewBox="0 0 100 100" aria-hidden="true">' + (ICONS[name] || '') + '</svg>';
   }
 
   function mallowIcon(){
@@ -403,20 +410,7 @@
   function roundLen(){ return ROUND + (perk.extraTime || 0); }
 
   /* ---------------- modes and difficulty ---------------- */
-  /* heartPay is what one heart carried to the end of a full round is worth.
-     It used to be a flat 12 everywhere, which meant Chill handed out 5x12=60
-     free points against Storm's 2x12=24. Even with Storm's +36% brave bonus,
-     Chill paid more than Storm on any round scoring under 100 in catches, so
-     the safest difficulty was also the best-scoring one and "brutal" was a
-     trap. Per-heart pay now runs the other way, which keeps the survival pot
-     roughly level (35 / 36 / 40) and lets the brave bonus actually decide it:
-
-       base    Chill (base+35)   Normal (1.18x+36)   Storm (1.36x+40)
-         50          85                 95                 108
-        100         135                154                 176
-
-     Turtling for 60 seconds is now worth 35-40 rather than 60, and Storm
-     wins at every score instead of none. */
+  /* heartPay is what one heart carried to the end of a full round is worth. */
   const DIFFS = {
     chill:  { hearts:5, pace:0.70, boltAt:34, heartPay:7,  label:'Chill'  },
     normal: { hearts:3, pace:1.00, boltAt:22, heartPay:12, label:'Normal' },
@@ -464,12 +458,7 @@
   let mercyT = 0;               // seconds of grace after losing a heart
   const MERCY = 0.55;           // long enough to clear the cloud that just hit you
   let earT = 0;                 // Herbie's ears, recharging
-  /* The bus. Grandpa Herbie fell off a double-decker, his heart dropped, and
-     he has not seen a thing since. Every so often the bus comes falling out of
-     the sky, and if it lands on you, you get his blindness for a while: the
-     whole screen goes dark except the patch around you. When your sight comes
-     back, your heart comes back too, falling as a heart bubble, so catching it
-     is how you recover from whatever the dark cost you. */
+  /* The bus.  Grandpa Herbie fell off a double-decker, his heart dropped, and he has not seen a thing since. */
   const BUS_BLIND = 5.0;        // seconds in the dark, fade in and out included
   let busBlindT = 0;
   const EAR_REST = 3.0;         // seconds before he can hear the next cloud
@@ -608,29 +597,12 @@
   function stormRamp(){ return Math.max(0, Math.min(1, (elapsed - boltAt()) / 26)); }
   const WAVES = [
     { at: 14, text: 'Picking up speed!' },
-    { at: 26, text: 'Storm rolling in \u26A1' },
+    { at: 26, text: 'Storm rolling in' },
     { at: 42, text: 'Final push!' }
   ];
 
-  /* ---------------- sound ----------------
-     Everything is sine and soft triangle, routed through a warm master chain
-     with a small room reverb and a short shimmer delay, so the game sounds
-     like little toy chimes instead of a synth test bench.
-
-     The chain is two buses rather than one gain:
-
-        sfxBus   ──┬──────────────┐
-                   └─ send ─┐     │
-        musicBus ──┬────────┼─────┤
-          (duck)   └─ send ─┤     │
-                            v     v
-                     reverb + delay -> wet ─┐
-                                            v
-                                warm(lowpass) -> limiter -> out
-
-     The limiter is the important one: a x4 streak during a boss fight can
-     fire six voices in the same 20ms, and without it they sum past 1.0 and
-     crackle. Music ducks under loud effects so a catch is always audible. */
+  /* ---------------- sound ---------------- */
+  /* Everything is sine and soft triangle, routed through a warm master chain with a small room reverb and a short shimmer delay */
   let ac = null, muted = false;
   let sfxBus = null, musicBus = null, musicDuck = null, noiseBuf = null, verbBuf = null;
   let resumePending = false;
@@ -1014,18 +986,8 @@
     }
   };
 
-  /* ---------------- music ----------------
-     A small procedural band rather than one arpeggio. It runs on a bar clock,
-     walks a four-chord loop, and brings instruments in as the round heats up,
-     so the soundtrack tells you how much trouble you are in:
-
-       heat 0.00  bass + arpeggio            (a music box)
-       heat 0.25  + shaker on the offbeats   (it has a pulse now)
-       heat 0.50  + kick on 1 and 3          (something is coming)
-       heat 0.70  + a counter-line on top    (full band)
-
-     The storm swaps the major loop for a minor one, and the whole thing
-     tightens from 104bpm to about 152. */
+  /* ---------------- music ---------------- */
+  /* A small procedural band rather than one arpeggio. */
   const PROG_DAY   = [ {root:0,  sc:[0,2,4,7,9,11]},     // C  major-ish
                        {root:9,  sc:[0,2,3,5,7,10]},     // Am
                        {root:5,  sc:[0,2,4,7,9,11]},     // F
@@ -1185,18 +1147,19 @@
     if(!EVENT) return;
     app.classList.add('theme-' + EVENT.theme);
     const eb = document.querySelector('#screenTitle .eyebrow');
-    if(eb) eb.textContent = EVENT.icon + ' ' + EVENT.greeting;
+    if(eb) eb.textContent = EVENT.greeting;
     const banner = document.getElementById('eventBanner');
     if(banner){ banner.textContent = EVENT.banner; banner.classList.remove('hidden'); }
     if(EVENT.theme === 'autumn' && !reduceMotion){
       const holder = document.createElement('div');
       holder.id = 'leaves';
       holder.setAttribute('aria-hidden', 'true');
-      const kinds = ['\uD83C\uDF41', '\uD83C\uDF42'];
+      const tints = ['#E8692C', '#D9452B', '#F0A23A', '#C7622B'];
       for(let n = 0; n < 12; n++){
         const l = document.createElement('span');
         l.className = 'leaf';
-        l.textContent = kinds[n % 2];
+        l.innerHTML = icon('leaf');
+        l.style.color = tints[n % tints.length];
         l.style.left = (Math.random() * 96) + '%';
         l.style.fontSize = (16 + Math.random() * 14) + 'px';
         l.style.animationDuration = (9 + Math.random() * 9).toFixed(1) + 's, ' + (2.4 + Math.random() * 2).toFixed(1) + 's';
@@ -1235,8 +1198,8 @@
     b.innerHTML = '<img src="' + c.src + '" alt=""><span>' + c.name + '</span>' +
       '<span class="perk"><b>' + pk.t + '</b>' + pk.d + '</span>' +
       (swapPartner(i) >= 0 ? '<span class="twin">2 taps</span>' : '') +
-      (open ? '' : sealed ? '<span class="lock">Tier ' + (TIER_OF[i] + 1) + '</span>'
-                          : '<span class="lock' + (priceOf(i) < basePriceOf(i) ? ' sale' : '') + '">' + mallowIcon() + priceOf(i) + '</span>');
+      (open ? '' : sealed ? '<span class="lock">' + icon('lock', 'tiny') + 'Tier ' + (TIER_OF[i] + 1) + '</span>'
+                          : '<span class="lock' + (priceOf(i) < basePriceOf(i) ? ' sale' : '') + '">' + icon('lock', 'tiny') + mallowIcon() + priceOf(i) + '</span>');
   }
 
   function selectTile(b){
@@ -1286,7 +1249,7 @@
     if(EVENT && LIVE_EVENT_IDS.length){
       const eh = document.createElement('p');
       eh.className = 'tierhead event';
-      eh.innerHTML = '<b>' + EVENT.icon + ' ' + EVENT.name + ' \u00B7 limited</b><small>free for everyone this week</small>';
+      eh.innerHTML = '<b>' + EVENT.name + ' \u00B7 limited</b><small>free for everyone this week</small>';
       buddyGrid.appendChild(eh);
       LIVE_EVENT_IDS.forEach(function(i){
         const b = makeTile(i);
@@ -1300,7 +1263,7 @@
       h.className = 'tierhead' + (open ? '' : ' shut');
       h.innerHTML = '<b>Tier ' + (k + 1) + ' \u00B7 ' + t.name + '</b><small>' +
         (open ? mallowIcon() + priceHtml(t.price) + ' each'
-              : '\uD83D\uDD12 own ' + gateFor(k) + ' from Tier ' + k + ' to open') + '</small>';
+              : icon('lock', 'tiny') + 'own ' + gateFor(k) + ' from Tier ' + k + ' to open') + '</small>';
       buddyGrid.appendChild(h);
       TIER_TILES[k].forEach(function(i){ buddyGrid.appendChild(makeTile(i)); });
     });
@@ -1656,7 +1619,7 @@
               (DIFFS[e.diff] ? DIFFS[e.diff].label : 'Normal') +
               (e.at ? ' \u00B7 ' + e.at : '');
           li.innerHTML =
-            '<span class="rank">' + (i === 0 ? '\uD83C\uDFC6' : '#' + (i + 1)) + '</span>' +
+            '<span class="rank">' + '#' + (i + 1) + '</span>' +
             (c ? '<img src="' + c.src + '" alt="">' : '') +
             '<span>' + escapeText(e.name) + '<small>' + sub + '</small></span>' +
             '<b>' + fmtScore(e.score) + '</b>';
@@ -1717,16 +1680,16 @@
 
   /* ---------------- squad book + badges ---------------- */
   const BADGES = [
-    { id:'flawless2', t:'Untouchable', d:'Last 60 seconds on Normal or Storm without losing a heart', ico:'\u2764\uFE0F' },
-    { id:'streak20',  t:'On a roll',   d:'Reach a x4 streak of 20 catches without a hit',                      ico:'\u26A1' },
-    { id:'storm2',    t:'Storm rider', d:'Survive the boss untouched on Normal or Storm',                     ico:'\u26C8\uFE0F' },
-    { id:'score100',  t:'Centurion',   d:'Score 100 in a single run',                                         ico:'\u2B50' },
-    { id:'allsquad',  t:'Full squad',  d:'Catch every buddy that falls for everyone (the twins and Ronnie\u2019s pair keep to themselves)', ico:'\uD83C\uDFC6' },
-    { id:'endless150',t:'Marathon',    d:'Last two and a half minutes in Endless',                            ico:'\u23F1\uFE0F' },
-    { id:'mimic8',    t:'Sparkle thief',d:'Catch 8 of ME\u2019s sparkle mimics in one run',                    ico:'\u2728' },
-    { id:'popper14',  t:'Cloud buster',d:'Blast 14 clouds out of the sky in a single run',                    ico:'\uD83E\uDEE7' },
-    { id:'foundtwin', t:'Twin trouble', d:'Score a run as Devin, the brother hiding behind ME\u2019s tile',      ico:'\uD83D\uDC09' },
-    { id:'tempest',   t:'Tempest',     d:'Score 60 or more on Storm difficulty',                              ico:'\uD83C\uDF2A\uFE0F' }
+    { id:'flawless2', t:'Untouchable', d:'Last 60 seconds on Normal or Storm without losing a heart', ico:'heart' },
+    { id:'streak20',  t:'On a roll',   d:'Reach a x4 streak of 20 catches without a hit',                      ico:'bolt' },
+    { id:'storm2',    t:'Storm rider', d:'Survive the boss untouched on Normal or Storm',                     ico:'storm' },
+    { id:'score100',  t:'Centurion',   d:'Score 100 in a single run',                                         ico:'star' },
+    { id:'allsquad',  t:'Full squad',  d:'Catch every buddy that falls for everyone (the twins and Ronnie\u2019s pair keep to themselves)', ico:'squad' },
+    { id:'endless150',t:'Marathon',    d:'Last two and a half minutes in Endless',                            ico:'timer' },
+    { id:'mimic8',    t:'Sparkle thief',d:'Catch 8 of ME\u2019s sparkle mimics in one run',                    ico:'sparkle' },
+    { id:'popper14',  t:'Cloud buster',d:'Blast 14 clouds out of the sky in a single run',                    ico:'bubble' },
+    { id:'foundtwin', t:'Twin trouble', d:'Score a run as Devin, the brother hiding behind ME\u2019s tile',      ico:'twins' },
+    { id:'tempest',   t:'Tempest',     d:'Score 60 or more on Storm difficulty',                              ico:'swirl' }
   ];
   function loadJSON(key, fallback){
     try{ return JSON.parse(localStorage.getItem(key) || 'null') || fallback; }catch(e){ return fallback; }
@@ -1760,7 +1723,7 @@
       const got = !!badges[b.id];
       const d = document.createElement('div');
       d.className = 'bdg' + (got ? ' got' : '');
-      d.innerHTML = '<span class="ico">' + b.ico + '</span><span>' + b.t + '<small>' + b.d + '</small></span>';
+      d.innerHTML = '<span class="ico">' + icon(b.ico) + '</span><span>' + b.t + '<small>' + b.d + '</small></span>';
       brow.appendChild(d);
     });
     const total = CHARS.reduce(function(a, c, i){ return a + (squad[i] || 0); }, 0);
@@ -1784,22 +1747,17 @@
   });
 
   // the mute button remembers what you chose last time
-  document.getElementById('muteBtn').textContent = muted ? '\uD83D\uDD07' : '\uD83D\uDD0A';
+  document.getElementById('muteBtn').innerHTML = icon(muted ? 'mute' : 'sound');
   document.getElementById('muteBtn').addEventListener('click', function(){
     muted = !muted;
     try{ localStorage.setItem('squishMuted', muted ? '1' : '0'); }catch(e){}
-    this.textContent = muted ? '🔇' : '🔊';
+    this.innerHTML = icon(muted ? 'mute' : 'sound');
     if(muted) stopMusic(); else if(running) startMusic();
     if(!muted) sfx.tap();
   });
 
   /* ---------------- controls ---------------- */
-  /* A mouse steers by hovering: the buddy goes where the cursor is. A finger
-     steers by dragging: the buddy moves as far as the thumb does, times a
-     little gain, from wherever it was. That way the thumb can sit in the bottom
-     corner instead of on top of the buddy, covering the very thing you are
-     trying to catch with. A tap on its own does nothing, so a stray touch never
-     teleports you under a cloud. */
+  /* A mouse steers by hovering: the buddy goes where the cursor is. */
   const DRAG_GAIN = 1.35;
   let dragId = -1, dragX0 = 0, dragPx0 = 0;
   app.addEventListener('pointerdown', function(e){
@@ -1984,7 +1942,7 @@
     score += gained;
     setScore();
     purseUses++;
-    floatText('\u2728 PURSE! +' + gained, W / 2, H * 0.36, 'star');
+    floatText('PURSE! +' + gained, W / 2, H * 0.36, 'star');
     if(zapped) floatText(zapped + ' cloud' + (zapped === 1 ? '' : 's') + ' stunned', W / 2, H * 0.46, 'close');
     sfx.purse();
     buzz(HAPTIC.purse);
@@ -2130,7 +2088,7 @@
     // and now your heart comes back down, straight above you, so it is catchable
     const s = fallerSize();
     spawnAt('pheart', Math.max(s / 2, Math.min(W - s / 2, px)), s);
-    floatText('your heart! \u2764\uFE0F', px, H * 0.32, 'star');
+    floatText('your heart!', px, H * 0.32, 'star');
     sfx.heartBack();
   }
 
@@ -2213,7 +2171,7 @@
     const w = document.createElement('div');
     w.className = 'warn';
     w.style.left = atX + 'px';
-    w.textContent = '\u26A1';
+    w.innerHTML = icon('bolt');
     stage.appendChild(w);
     warns.push({ el: w, t: BOLT_WARN, x: atX, size: s });
   }
@@ -2297,12 +2255,7 @@
       if(kind === 'purse') el.classList.add('purse');
       el.innerHTML = '<div class="art"><svg viewBox="0 0 100 100" style="width:100%;height:100%;filter:drop-shadow(0 0 11px ' + glow + ')">' +
         '<circle cx="50" cy="50" r="46" fill="rgba(255,255,255,.34)" stroke="#fff" stroke-width="4"/>' + art + '</svg></div>';
-    /* The weather sprites are image files that carry their own colours, not
-       inline SVG pointing at gradients defined elsewhere in index.html. That
-       split meant a phone running a cached index.html with a newer game.js
-       (or the other way round) drew the sprite with no fill at all: a white
-       outline with a face on it. An <img> is also decoded once and reused,
-       where inline markup was parsed again on every spawn. */
+    /* The weather sprites are image files that carry their own colours, not inline SVG pointing at gradients defined elsewhere in index.html. */
     } else if(kind === 'bolt'){
       el.classList.add('bolt');
       el.innerHTML = '<div class="art"><img src="assets/weather/bolt.svg" alt=""></div>';
@@ -2568,7 +2521,7 @@
     if(f.kind === 'chest'){
       runChest = true;
       ripple(cx, cy, f.size * 1.8, 'rgba(255,216,77,.95)');
-      floatText('TREASURE! \uD83C\uDF81', cx, cy, 'star');
+      floatText('TREASURE!', cx, cy, 'star');
       burst(cx, cy, ['#FFC53C','#FFD84D','#FF9CC8','#FFF'], 30, 'spark');
       shake(0.2); freeze(0.08);
       sfx.comboUp(4); buzz(HAPTIC.comboUp);
@@ -2669,13 +2622,13 @@
       mercyT = MERCY;
       player.classList.add('mercy');
       player.classList.remove('ouch'); void player.offsetWidth; player.classList.add('ouch');
-      floatText('BUS! \uD83D\uDE8C', cx, cy, 'bad');
+      floatText('BUS!', cx, cy, 'bad');
       burst(cx, cy, ['#E8423A','#FF8A80','#FFF1D2','#3D3352','#FFF'], 26);
       shake(0.75); freeze(0.11); buzz(HAPTIC.bus);
       sfx.busCrash(cx);
       // Harmony sees in the dark: the crash still costs her the streak, but
       // there is no blindness, and so no heart floating back down after it
-      if(perk.busProof) floatText('I can see! \uD83E\uDD89', cx, cy - 40, 'star');
+      if(perk.busProof) floatText('I can see!', cx, cy - 40, 'star');
       else busBlind();
       return;
     }
@@ -2745,13 +2698,8 @@
     return perk.centre;
   }
 
-  /* ---------------- blaster ----------------
-     A power-up bubble turns your buddy into a popper for five seconds. She
-     fires on her own, straight up, and every rain cloud or lightning cloud a
-     bubble touches bursts for points. The big storm counts as a cloud too,
-     just a very large one that pays a little per hit. Friends, stars and other
-     bubbles are never shot: they pass right through, so you cannot ruin your
-     own round by holding still under a good drop. */
+  /* ---------------- blaster ---------------- */
+  /* A power-up bubble turns your buddy into a popper for five seconds. */
 
   function fireShot(){
     if(!player) return;
@@ -2854,12 +2802,7 @@
     }
   }
 
-  /* Drawn on the effects canvas, which sits above the fallers, so a bubble
-     reads as passing in front of a cloud right up to the moment it bursts.
-
-     The bubble is drawn once into an offscreen canvas and then stamped. Built
-     live it cost two gradients per bubble per frame, and with auto-fire there
-     are a dozen on screen at once. */
+  /* Drawn on the effects canvas, which sits above the fallers, so a bubble reads as passing in front of a cloud right up to the moment it bursts. */
   let shotSprite = null, shotSpriteR = 0, shotSpriteCx = 0, shotSpriteCy = 0;
   let shotSpriteW = 0, shotSpriteH = 0;
   function buildShotSprite(r){
@@ -2945,11 +2888,7 @@
     const snap = perk.snap || 1;
     if(keyDir) targetX += keyDir * 620 * spd * dt;
     targetX = Math.max(40, Math.min(W - 40, targetX));
-    /* snap is the one that you actually feel with a finger or a mouse: it is
-       how tightly the buddy tracks where you are pointing. Written as a decay
-       rather than "move a fraction of the gap each frame", so she arrives at
-       the same speed on a 60Hz laptop and a 120Hz phone instead of tracking
-       noticeably tighter on the faster screen. */
+    /* snap is the one that you actually feel with a finger or a mouse: it is how tightly the buddy tracks where you are pointing. */
     const prevPx = px;
     px += (targetX - px) * (1 - Math.exp(-13 * snap * realDt));
     // a smoothed velocity drives the lean, so the tilt settles rather than snaps
@@ -3092,11 +3031,7 @@
         const strength = 250 * (perk.magnetBoost ? 1.35 : 1);
         f.x += Math.sign(gap) * Math.min(Math.abs(gap), strength * dt);
       } else if(perk.veer && f.kind === 'rain' && f.y > pcy - H * 0.22 && (f.veered || earT <= 0)){
-        // He only picks a cloud up once it is nearly on him, he only nudges it
-        // gently, and his ears need a rest afterwards, so in a squall most of
-        // them get through. Lightning is far too fast to hear at all and is
-        // never nudged. Anything dead overhead is the other exception: with no
-        // eyes there is no telling which way to lean, so it lands on him.
+        // He only picks a cloud up once it is nearly on him, he only nudges it gently, and his ears need a rest afterwards
         const gap = (f.x + wob) - pcx;
         const ax = Math.abs(gap);
         if(ax > ps * 0.30 && ax < ps * 1.40){
@@ -3390,7 +3325,7 @@
         saveJSON('squishUnlocked', unlocked);
         buildPicker();
         chestPrize = { ci: won };
-        tallyRow('Treasure chest', 'opened it: ' + CHARS[won].name + ' is yours!', '\uD83C\uDF81', 'chest');
+        tallyRow('Treasure chest', 'opened it: ' + CHARS[won].name + ' is yours!', '<svg class="ico-svg" viewBox="10 16 80 74">' + chestArt() + '</svg>', 'chest');
       } else {
         mallows += CHEST_MALLOWS;
         saveJSON('squishMallows', mallows);
@@ -3428,11 +3363,11 @@
     let line;
     if(earned.length){
       const b = BADGES.filter(function(x){ return x.id === earned[0]; })[0];
-      line = b.ico + ' New badge: ' + b.t + (earned.length > 1 ? ' +' + (earned.length - 1) + ' more' : '');
+      line = 'New badge: ' + b.t + (earned.length > 1 ? ' +' + (earned.length - 1) + ' more' : '');
     } else if(isBest && score > 0){
-      line = '\uD83C\uDF89 New best score!';
+      line = 'New best score!';
     } else if(rank === 0){
-      line = '\uD83C\uDFC5 Top run!';
+      line = 'Top run!';
     } else if(rank > 0){
       line = 'Points  \u2022  #' + (rank + 1) + ' of your best 5';
     } else {
@@ -3516,6 +3451,13 @@
   applyEvent();
   const ruleMallow = document.getElementById('ruleMallow');
   if(ruleMallow) ruleMallow.innerHTML = mallowIcon();
+  [].forEach.call(document.querySelectorAll('[data-icon]'), function(el){ el.innerHTML = icon(el.dataset.icon); });
+  [].forEach.call(document.querySelectorAll('[data-gift]'), function(el){
+    const g = el.dataset.gift;
+    const inner = g === 'heart' ? '<path d="' + HEART_PATH + '" fill="#FF4F9A" stroke="#fff" stroke-width="6" stroke-linejoin="round"/>'
+      : g === 'purse' ? PURSE_SVG : PW[g] ? PW[g].ico : '';
+    el.innerHTML = '<svg class="ico-svg" viewBox="0 0 100 100" aria-hidden="true">' + bubble(inner) + '</svg>';
+  });
   const ruleChest = document.getElementById('ruleChest');
   if(ruleChest) ruleChest.innerHTML = '<svg viewBox="10 16 80 74" style="width:34px;height:32px">' + chestArt() + '</svg>';
   buildPwChips();

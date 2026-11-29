@@ -1,31 +1,4 @@
-/* Shared scoreboard for Fall.
- *
- * Storage, all under the season prefix (see BOARD_SEASON below):
- *   <ns>b:<buddy>  one sorted set per character, member = player name,
- *                  score = that player's best ever with that character
- *   <ns>meta       hash, player name -> JSON of when they last posted
- *
- * The per-buddy sets are the only source of truth. The main board is not
- * stored at all: it is the average of a player's best with their ten
- * strongest buddies, always divided by ten, so it answers "who is good with a
- * squad of their own" rather than "who had one lucky run".
- *
- *   top10 = (sum of their ten highest per-buddy bests) / 10
- *
- * Fewer than ten played count the gaps as zero, so the way up is to get good
- * with somebody new. It used to be divided by the whole roster; once buddies
- * had to be unlocked, that punished new players for the ones they could not
- * play yet. The old ranking is still in CRITERIA as 'average'.
- *
- * Deriving it on read rather than keeping a second sorted set in step means
- * the board can never disagree with the per-buddy boards, and it needed no
- * migration when it stopped being a max and started being a mean.
- *
- * One row per player, so the board answers "who is best" rather than filling
- * up with one person's twenty good runs.
- *
- * Accepts either env var naming the Vercel marketplace hands out.
- */
+/* Shared scoreboard for Fall. */
 
 import { SEASON_TTL, seasonEnds, currentSeason, namespace } from './_board.mjs';
 
@@ -46,13 +19,7 @@ const SEASON_N = currentSeason(process.env);
 const SEASON = String(SEASON_N);
 const NS = namespace(SEASON_N);
 
-/* How the top player is decided, rotated one per season.
- *
- * Add any of 'best', 'buddies' or 'top5' to this list and the board will start
- * alternating between them a month at a time; with a single entry it is
- * simply that one every season. Every ranking here is computed from the
- * per-buddy bests that are already stored, so none of them needs the client to
- * send anything extra. */
+/* How the top player is decided, rotated one per season. */
 const SEASON_CRITERIA = ['top10'];
 
 /* The mean of a player's best K buddies, divided by K whether or not they
@@ -107,17 +74,7 @@ const ZKEY = NS + 'best';    // legacy: the old max-score board, no longer read
 const HKEY = NS + 'meta';
 const TOP = 20;
 
-/* The roster, and the divisor for every average on the main board.
- *
- * It has to live here rather than be counted from the keys that happen to
- * exist, because a divisor that grows as new characters get posted would
- * quietly restate everybody's score. It also has to live here rather than
- * come from the client, because a client that could pick its own divisor
- * could send 1 and top the board.
- *
- * KEEP IN STEP WITH `CHARS` IN src/game.js. A character missing from this
- * list still gets its own per-buddy board, but contributes nothing to the
- * main one. */
+/* The roster, and the divisor for every average on the main board. */
 const ROSTER = [
   'mooni', 'omar', 'mamu', 'pineapple', 'blueberry-cow', 'bessie', 'mel',
   'cheryl', 'ronnie', 'connor', 'lazy-harp-seal', 'me', 'devin',

@@ -1,24 +1,4 @@
-/* Wipes the shared scoreboard for Fall.
- *
- * This one deletes data, so it is locked behind a secret you set yourself:
- * add an ADMIN_TOKEN environment variable to the Vercel project, then
- *
- *   curl -X POST https://fall-gamma.vercel.app/api/reset \
- *        -H "x-admin-token: YOUR_TOKEN"
- *
- * With no ADMIN_TOKEN set the route refuses every request, so it cannot be
- * hit by accident or by anybody who finds the URL.
- *
- * This wipes the season that is live right now, the same keys scores.mjs is
- * reading and writing: both get the prefix from _board.mjs. (They used to
- * work it out separately, and after the move to seasons this
- * route was quietly deleting the old pre-season keys while the live board
- * went untouched.)
- *
- * If you would rather not delete anything, bump BOARD_RESET in _board.mjs
- * and deploy instead. That empties the board just the same and keeps the old
- * one intact.
- */
+/* Wipes the shared scoreboard for Fall. */
 
 import { currentSeason, namespace } from './_board.mjs';
 

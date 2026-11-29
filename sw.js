@@ -1,36 +1,4 @@
-/* Offline support for Fall.
- *
- * The manifest, the icons and the standalone display mode were already here,
- * so "Add to Home Screen" gave you an app icon that white-screened without a
- * signal. This is the missing half: the whole game is a handful of small files,
- * so all of it fits in a cache and none of it needs a network.
- *
- * Strategy:
- *
- *   /api/*, /_vercel/*   never touched. The scoreboard has to be live, and a
- *                        cached score post would be a bug, not a feature.
- *   the game's files     network first, cache as the fallback. Online, every
- *                        file comes fresh, so the page, the script and the art
- *                        always match each other; offline, or on a connection
- *                        too slow to answer within NET_WAIT, the cached set is
- *                        used instead.
- *   fonts                stale-while-revalidate: they never change, so serve
- *                        from cache and refresh quietly.
- *
- * It used to be cache first for the game's files, refreshing in the background.
- * That meant every deploy reached a returning phone one visit late: the first
- * visit after an update ran the previous game.js. When a new feature's art
- * lived in one file and its code in another, a phone could run one new and one
- * old, which is how Herbie's bus showed up on phones as a white outline with a
- * face, or not at all. Network first makes that impossible while online.
- *
- * Only the game's own page is cached as the app shell. Every navigation used
- * to be stored under "index.html", so opening any other page on this origin
- * overwrote the shell with it.
- *
- * BUMP `VERSION` WHEN THE FILE LIST CHANGES, so the old cache is dropped. Content
- * changes no longer need a bump to reach players; they come fresh regardless.
- */
+/* Offline support for Fall. */
 
 const VERSION = 'fall-v8';
 const CORE = VERSION + '-core';
@@ -89,12 +57,7 @@ self.addEventListener('activate', function (e) {
   );
 });
 
-/* "Network first" is not enough on its own: the request still passes through
-   the browser's HTTP cache, which can decide its copy of yesterday's file is
-   fresh and hand it back without asking the server. 'no-cache' makes it ask
-   every time; when nothing has changed that is a tiny 304. Wrapping a page
-   navigation this way is fine: the spec turns its mode into same-origin and
-   keeps its redirect handling. */
+/* "Network first" is not enough on its own: the request still passes through the browser's HTTP cache */
 function freshFetch(req) {
   return fetch(new Request(req, { cache: 'no-cache' }));
 }

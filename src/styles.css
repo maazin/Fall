@@ -180,11 +180,8 @@ body{
 #timePill.low{color:var(--bubblegum-dk);animation:tick .5s ease-in-out infinite}
 @keyframes tick{50%{transform:scale(1.08)}}
 
-/* ---------- phones ----------
-   The HUD ran out of room at 390px: the mute button was pushed off the right
-   edge before the combo pill or any power-up chip appeared. Score, time,
-   hearts and the two buttons stay on the top row; combo and power-ups are
-   forced onto a second row underneath. */
+/* ---------- phones ---------- */
+/* The HUD ran out of room at 390px: the mute button was pushed off the right edge before the combo pill or any power-up chip appeared. */
 @media (max-width:560px){
   #hud{
     flex-wrap:wrap;row-gap:8px;gap:7px;
@@ -931,7 +928,6 @@ h2{
   background:#fff;padding:2px 9px 2px 5px;border-radius:999px;
   box-shadow:0 3px 0 rgba(75,42,85,.16);pointer-events:none;white-space:nowrap;
 }
-.buddy .lock::before{content:"\1F512";font-size:11px;margin-right:1px}
 
 /* the play button turns into the shop on a locked buddy */
 #startBtn.buy{background:linear-gradient(135deg,#FFB3D9,#FF4F9A)}
@@ -965,7 +961,6 @@ h2{
 .buddy.sealed img{filter:grayscale(1) brightness(.7);opacity:.45}
 .buddy.sealed .perk{opacity:.6}
 .buddy.sealed .lock{background:#EEE6F2;color:var(--plum-soft)}
-.buddy.sealed .lock::before{content:"\1F512"}
 
 .buddies.starters{grid-template-columns:repeat(3,minmax(0,1fr));max-width:520px;margin:18px auto 0}
 .buddy.starter img{transform:scale(1.04)}
@@ -1055,3 +1050,13 @@ h2{
   .faller.chest .art,.chestbox:not(.open) #chestArt{animation:none}
 }
 #chestBtn.waiting{visibility:hidden}
+
+/* ---------------- icons ---------------- */
+.ico-svg{width:1em;height:1em;display:inline-block;vertical-align:-.15em;flex:none}
+.ico-svg.tiny{width:.85em;height:.85em;margin-right:3px;opacity:.75}
+.icon-btn .ico-svg{width:22px;height:22px;vertical-align:middle}
+.rule .chip .ico-svg{width:38px;height:38px}
+.bdg .ico .ico-svg{width:26px;height:26px}
+.warn .ico-svg{width:34px;height:34px}
+.leaf .ico-svg{width:1em;height:1em}
+.tally li.chest .ico-svg{width:26px;height:24px}
