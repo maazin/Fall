@@ -64,8 +64,9 @@ tier below.
 Mallows only come from catching them during a run (`MALLOW_RATE`). A good
 one-minute run catches three to five.
 
-Treasure chests are rare (`CHEST_RATE`, about one run in eight, at most one a
-run, never in the first 20 seconds). Catch one and it opens after the run and
+Treasure chests are rare (`CHEST_RATE`, about one run in thirty-five, at most
+one a run, never in the first 20 seconds, and none for 15 runs after one falls,
+`CHEST_GAP`). Catch one and it opens after the run and
 unlocks a random buddy from a tier you can already buy from. If there is
 nobody left to win, it holds 60 mallows.
 

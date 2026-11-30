@@ -300,10 +300,11 @@
   }
   /* ---------------- treasure chests ---------------- */
   /* Very rarely a little treasure chest falls instead of a friend: at most one a run, never in the first CHEST_AFTER seconds */
-  const CHEST_RATE = 0.0035;      // share of spawns, roughly one run in eight
+  const CHEST_RATE = 0.0008;      // share of spawns, roughly one run in thirty-five
   const CHEST_AFTER = 20;         // seconds into a run before one can fall
+  const CHEST_GAP = 15;           // runs that must pass after a chest before another can fall
   const CHEST_MALLOWS = 60;       // the prize when every buyable buddy is owned
-  let chestSeen = false;          // one has fallen this run
+  let chestSeen = false;          // one has fallen this run (or the cooldown is still running)
   let runChest = false;           // and you caught it
   function chestArt(lidClass){
     return '<g class="' + (lidClass || '') + '">' +
@@ -1804,7 +1805,10 @@
     waveIdx = 0; paused = false; trailT = 0; mercyT = 0; dragId = -1;
     comboT = 0; bestCombo = 0; bossCleared = false; mimicsCaught = 0; purseUses = 0;
     pw.magnet = 0; pw.slow = 0; pw.x2 = 0; pw.blaster = 0;
-    runCaught = {}; runMallows = 0; chestSeen = false; runChest = false;
+    runCaught = {}; runMallows = 0; runChest = false;
+    let chestWait = 0; try{ chestWait = parseInt(localStorage.getItem('squishChestWait') || '0', 10) || 0; }catch(e){}
+    chestSeen = chestWait > 0;
+    if(chestWait > 0){ try{ localStorage.setItem('squishChestWait', String(chestWait - 1)); }catch(e){} }
     if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
     app.scrollLeft = 0; app.scrollTop = 0;    // belt and braces where overflow:clip is missing
     blindOn = !!perk.blind; lastBlindX = -999; earT = 0; busBlindT = 0;
@@ -2138,7 +2142,7 @@
     else if(r < starC + boltC + rainC + busC + pwC) kind = pickPowerUp();
     else if(r < starC + boltC + rainC + busC + pwC + mimicC) kind = 'mimic';
     else if(r < starC + boltC + rainC + busC + pwC + mimicC + mallowC) kind = 'mallow';
-    else if(r < starC + boltC + rainC + busC + pwC + mimicC + mallowC + chestC){ kind = 'chest'; chestSeen = true; }
+    else if(r < starC + boltC + rainC + busC + pwC + mimicC + mallowC + chestC){ kind = 'chest'; chestSeen = true; try{ localStorage.setItem('squishChestWait', String(CHEST_GAP)); }catch(e){} }
 
     if(kind === 'bus'){
       // a bus is a big thing, so it gets a bigger box and is kept off the edges
