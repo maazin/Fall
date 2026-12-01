@@ -213,6 +213,15 @@
     const now = Date.now();
     return now >= e.start && now < e.end;
   })[0] || null;
+  /* A teaser for the next event: a few small hints, gone once it ends or a winter event starts */
+  const TEASER = {
+    start: Date.UTC(2026, 11, 1, 0, 0),
+    end: Date.UTC(2026, 11, 26, 8, 0),
+    note: 'Something snowy is on its way.',
+    gift: 'Still wrapped. Check back soon.',
+    lines: ['Psst. Something is wrapped up for December.', 'Did you see a snowflake out there?', 'A new buddy is getting ready for the cold.']
+  };
+  const TEASING = Date.now() >= TEASER.start && Date.now() < TEASER.end && !(EVENT && EVENT.theme === 'winter');
   const EVENT_IDS = [];         // every event buddy there has ever been
   EVENTS.forEach(function(e){
     e.buddies.forEach(function(n){
@@ -291,12 +300,16 @@
   function hasStarter(){ return TILE_ORDER.some(isUnlocked); }
 
   /* a little marshmallow with a face; outline white in the sky, pink on a card */
-  function mallowArt(edge){
+  function santaHat(){
+    return '<path d="M35 33c2-14 12-22 26-23 6 0 10 4 10 9-4-2-8-1-9 3l-2 11z" fill="#E5484D" stroke="#fff" stroke-width="3.5" stroke-linejoin="round"/>' +
+      '<rect x="31" y="28" width="38" height="9" rx="4.5" fill="#fff"/><circle cx="71" cy="21" r="5.5" fill="#fff"/>';
+  }
+  function mallowArt(edge, hat){
     return '<path d="M22 40v30c0 7 12.5 12 28 12s28-5 28-12V40" fill="#FFF3F8" stroke="' + edge + '" stroke-width="5" stroke-linejoin="round"/>' +
       '<ellipse cx="50" cy="40" rx="28" ry="11" fill="#FFC9E1" stroke="' + edge + '" stroke-width="5"/>' +
       '<circle cx="41" cy="60" r="3.6" fill="#4B2A55"/><circle cx="59" cy="60" r="3.6" fill="#4B2A55"/>' +
       '<path d="M45 67c2.5 3 7.5 3 10 0" stroke="#4B2A55" stroke-width="3.4" fill="none" stroke-linecap="round"/>' +
-      '<ellipse cx="34" cy="66" rx="4.5" ry="2.6" fill="#FF9EC7" opacity=".85"/><ellipse cx="66" cy="66" rx="4.5" ry="2.6" fill="#FF9EC7" opacity=".85"/>';
+      '<ellipse cx="34" cy="66" rx="4.5" ry="2.6" fill="#FF9EC7" opacity=".85"/><ellipse cx="66" cy="66" rx="4.5" ry="2.6" fill="#FF9EC7" opacity=".85"/>' + (hat ? santaHat() : '');
   }
   /* ---------------- treasure chests ---------------- */
   /* Very rarely a little treasure chest falls instead of a friend: at most one a run, never in the first CHEST_AFTER seconds */
@@ -353,6 +366,12 @@
              '<path d="M64 38l22 24M86 38L64 62" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>',
     lock:    '<path d="M32 44V32a18 18 0 0 1 36 0v12" stroke="currentColor" stroke-width="9" fill="none"/><rect x="20" y="42" width="60" height="46" rx="10" fill="currentColor"/>',
     leaf:    '<path d="M50 6l9 20 17-8-4 20 20 4-16 14 8 16-20-4-4 22-10-16-10 16-4-22-20 4 8-16L8 42l20-4-4-20 17 8z" fill="currentColor"/><path d="M50 40v56" stroke="rgba(0,0,0,.25)" stroke-width="4" stroke-linecap="round"/>',
+    snow:    '<g stroke="currentColor" stroke-width="7" stroke-linecap="round" fill="none"><path d="M50 8v84M14 29l72 42M14 71l72-42"/>' +
+             '<path d="M40 14l10 10 10-10M40 86l10-10 10 10M14 43l14-4-4-14M86 57l-14 4 4 14M24 75l4-14-14-4M76 25l-4 14 14 4"/></g>',
+    gift:    '<rect x="14" y="42" width="72" height="48" rx="6" fill="#E5484D" stroke="#B8323A" stroke-width="4"/>' +
+             '<rect x="8" y="30" width="84" height="16" rx="5" fill="#F05A60" stroke="#B8323A" stroke-width="4"/>' +
+             '<rect x="44" y="30" width="12" height="60" fill="#FFD84D"/>' +
+             '<path d="M50 30c-6-14-26-18-24-6 1 6 12 7 24 6zM50 30c6-14 26-18 24-6-1 6-12 7-24 6z" fill="#FFD84D" stroke="#E0A21C" stroke-width="3.5" stroke-linejoin="round"/>',
     rain:    '<image href="assets/weather/rain.svg" x="0" y="0" width="100" height="100"/>',
     cloudbolt: '<image href="assets/weather/bolt.svg" x="0" y="0" width="100" height="100"/>',
     bus:     '<image href="assets/weather/bus.svg" x="0" y="0" width="100" height="100"/>'
@@ -1144,6 +1163,30 @@
   /* The event's look: a class on #app that the stylesheet themes, a greeting
      and banner on the title screen, and for autumn a few leaves drifting
      down behind the action. */
+  function applyTeaser(){
+    if(!TEASING) return;
+    const banner = document.getElementById('eventBanner');
+    const note = document.createElement('p');
+    note.className = 'teaser';
+    note.innerHTML = icon('snow', 'tiny') + TEASER.note;
+    banner.parentNode.insertBefore(note, banner.nextSibling);
+    if(reduceMotion) return;
+    const holder = document.createElement('div');
+    holder.id = 'snowhint';
+    holder.setAttribute('aria-hidden', 'true');
+    for(let n = 0; n < 5; n++){
+      const f = document.createElement('span');
+      f.className = 'flake';
+      f.innerHTML = icon('snow');
+      f.style.left = (8 + n * 19 + Math.random() * 8) + '%';
+      f.style.fontSize = (9 + Math.random() * 6) + 'px';
+      f.style.animationDuration = (16 + Math.random() * 10).toFixed(1) + 's, ' + (3 + Math.random() * 2).toFixed(1) + 's';
+      f.style.animationDelay = (-Math.random() * 26).toFixed(1) + 's, ' + (-Math.random() * 4).toFixed(1) + 's';
+      holder.appendChild(f);
+    }
+    world.insertBefore(holder, document.getElementById('stage'));
+  }
+
   function applyEvent(){
     if(!EVENT) return;
     app.classList.add('theme-' + EVENT.theme);
@@ -1258,6 +1301,15 @@
         buddyGrid.appendChild(b);
       });
     }
+    if(TEASING){
+      if(!(EVENT && LIVE_EVENT_IDS.length)){
+        const th = document.createElement('p');
+        th.className = 'tierhead event';
+        th.innerHTML = '<b>Coming soon</b><small>keep an eye out</small>';
+        buddyGrid.appendChild(th);
+      }
+      buddyGrid.appendChild(giftTile());
+    }
     TIERS.forEach(function(t, k){
       const open = tierOpen(k);
       const h = document.createElement('p');
@@ -1268,6 +1320,21 @@
       buddyGrid.appendChild(h);
       TIER_TILES[k].forEach(function(i){ buddyGrid.appendChild(makeTile(i)); });
     });
+  }
+
+  /* the wrapped present in the picker: not a buddy yet, it just jiggles */
+  function giftTile(){
+    const b = document.createElement('button');
+    b.className = 'buddy gifttile';
+    b.type = 'button';
+    b.setAttribute('aria-label', 'A wrapped present. ' + TEASER.gift);
+    b.innerHTML = icon('gift', 'giftart') + '<span>???</span><span class="perk"><b>Wrapped</b>' + TEASER.gift + '</span>' +
+      '<span class="lock">' + icon('snow', 'tiny') + 'Soon</span>';
+    b.addEventListener('click', function(){
+      b.classList.remove('jiggle'); void b.offsetWidth; b.classList.add('jiggle');
+      sfx.tap();
+    });
+    return b;
   }
 
   buildPicker();
@@ -1310,7 +1377,7 @@
     const tile = buddyGrid.querySelector('.buddy.sel');
     if(tile){ tile.classList.remove('swap'); void tile.offsetWidth; tile.classList.add('swap'); }
     // a tier that this buy just opened gets a little fanfare of its own
-    const heads = buddyGrid.querySelectorAll('.tierhead');
+    const heads = buddyGrid.querySelectorAll('.tierhead:not(.event)');
     TIERS.forEach(function(t, k){
       if(tierOpen(k) && !wasOpen[k] && heads[k]) heads[k].classList.add('fresh');
     });
@@ -2242,7 +2309,7 @@
     } else if(kind === 'mallow'){
       el.classList.add('mallow');
       el.innerHTML = '<div class="art"><svg viewBox="0 0 100 100" style="width:100%;height:100%;filter:drop-shadow(0 0 9px rgba(255,158,199,.95))">' +
-        mallowArt('#fff') + '</svg></div>';
+        mallowArt('#fff', TEASING && Math.random() < 0.2) + '</svg></div>';
     } else if(kind === 'star'){
       el.innerHTML = '<div class="art"><svg viewBox="0 0 100 100" style="width:100%;height:100%;filter:drop-shadow(0 0 10px rgba(255,197,60,.9))">' +
         '<path d="M50 6l12.6 25.6 28.3 4.1-20.5 20 4.9 28.2L50 70.6 24.7 83.9l4.9-28.2-20.5-20 28.3-4.1z" fill="#FFC53C" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>' +
@@ -3378,6 +3445,12 @@
       line = 'Points  \u2022  Best: ' + best;
     }
     document.getElementById('bestLine').textContent = line;
+    const hint = document.getElementById('overTeaser');
+    if(hint){
+      const show = TEASING && Math.random() < 0.35;
+      hint.classList.toggle('hidden', !show);
+      if(show) hint.innerHTML = icon('snow', 'tiny') + TEASER.lines[Math.floor(Math.random() * TEASER.lines.length)];
+    }
 
     const row = document.getElementById('starRow');
     row.innerHTML = '';
@@ -3453,6 +3526,7 @@
 
   renderWallets();
   applyEvent();
+  applyTeaser();
   const ruleMallow = document.getElementById('ruleMallow');
   if(ruleMallow) ruleMallow.innerHTML = mallowIcon();
   [].forEach.call(document.querySelectorAll('[data-icon]'), function(el){ el.innerHTML = icon(el.dataset.icon); });

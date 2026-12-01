@@ -91,6 +91,12 @@ buddies, a sale and a theme. Event buddies are free while the event runs and
 disappear afterwards. Thanksgiving 2026 runs until the end of 3 December (US
 Pacific): Harvest the turkey, an autumn theme and 30% off every unlock.
 
+`TEASER` hints at the next event with small touches only: a note on the title
+screen, a few snowflakes, a wrapped present in the picker, the odd mallow in a
+Santa hat and a line on some results screens. The Christmas teaser runs from 1
+to 25 December and switches off by itself once an event with the `winter`
+theme goes live.
+
 ## Scoring
 
 Each catch is worth the current multiplier (up to x4, or x5 for Poppy). Normal
