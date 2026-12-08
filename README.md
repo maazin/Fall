@@ -62,7 +62,7 @@ tier below.
 | 7 Mythic | 240 | Mooni, ME (with Devin), Poppy |
 
 These prices include the permanent holiday cut (`TIER_CUTS`: 5, 10, 15, 30, 45,
-60 and 80 off Tiers 1 to 7), which starts at midnight Eastern on 8 December 2026
+60 and 80 off Tiers 1 to 7), which started at 11:50 pm Eastern on 7 December 2026
 (`LAUNCH` in `game.js`). Before then the old prices apply.
 
 Mallows only come from catching them during a run (`MALLOW_RATE`). A good
@@ -97,7 +97,7 @@ buddies, a sale and a theme. Event buddies are free while the event runs and
 disappear afterwards. Thanksgiving 2026 runs until the end of 3 December (US
 Pacific): Harvest the turkey, an autumn theme and 30% off every unlock.
 
-Snowy Village runs from midnight Eastern on 8 December to midnight Eastern on
+Snowy Village runs from 11:50 pm Eastern on 7 December to midnight Eastern on
 2 January, with the `winter` theme: a pastel twilight sky with northern lights,
 snow, fairy lights, and a gingerbread village with snowmen and peppermints.
 Mallows fall as cups of cocoa, a sprinkle cloud replaces the rain, Herbie drives

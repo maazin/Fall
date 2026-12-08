@@ -212,8 +212,8 @@
 
   /* ---------------- limited-time events ---------------- */
   /* An event runs off the player's own clock from start to end. */
-  // the holiday update (price cuts, gift odds, Snowy Village) goes live at midnight Eastern on 8 December
-  const LAUNCH = Date.UTC(2026, 11, 8, 5, 0);
+  // the holiday update (price cuts, gift odds, Snowy Village) went live at 11:50 pm Eastern on 7 December
+  const LAUNCH = Date.UTC(2026, 11, 8, 4, 50);
   const EVENTS = [
     {
       id: 'thanksgiving2026',
