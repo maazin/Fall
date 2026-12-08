@@ -326,8 +326,9 @@
   });
   const TILE_ORDER = [].concat.apply([], TIER_TILES);
 
-  // the holiday update cuts every tier for good: 5 off Tier 1, 10 off Tier 2, 15 off Tier 3 and so on
-  function tierPrice(t){ return TIERS[t].price - (UPDATE_LIVE ? 5 * (t + 1) : 0); }
+  // the holiday update cuts every tier for good, more the higher you go
+  const TIER_CUTS = [5, 10, 15, 30, 45, 60, 80];
+  function tierPrice(t){ return TIERS[t].price - (UPDATE_LIVE ? (TIER_CUTS[t] || 0) : 0); }
   function basePriceOf(i){ return isEventBuddy(i) ? eventPrice(i) : tierPrice(TIER_OF[i]); }
   /* the sale price: rounded to a tidy 5, never below 5 */
   function salePrice(p){ return EVENT && EVENT.sale ? Math.max(5, Math.round(p * (1 - EVENT.sale) / 5) * 5) : p; }

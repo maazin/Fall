@@ -56,13 +56,13 @@ tier below.
 | 1 Starters | pick 1 free, 10 each after | Omar, Sophie, Pep |
 | 2 Squishlings | 15 | Lazy Harp Seal, Butt Nugget, Grandpa Herbie |
 | 3 Sprouts | 75 | Pip, Cheryl, Prissy |
-| 4 Snugglers | 110 | Harmony, Connor, Carrie |
-| 5 Champions | 155 | Pineapple, Mel, Blueberry Cow |
-| 6 Legends | 210 | Bessie, Mamu, Ronnie (with his milk) |
-| 7 Mythic | 285 | Mooni, ME (with Devin), Poppy |
+| 4 Snugglers | 100 | Harmony, Connor, Carrie |
+| 5 Champions | 135 | Pineapple, Mel, Blueberry Cow |
+| 6 Legends | 180 | Bessie, Mamu, Ronnie (with his milk) |
+| 7 Mythic | 240 | Mooni, ME (with Devin), Poppy |
 
-These prices include the permanent holiday cut (5 off Tier 1, 10 off Tier 2,
-15 off Tier 3, and so on), which starts at midnight Eastern on 8 December 2026
+These prices include the permanent holiday cut (`TIER_CUTS`: 5, 10, 15, 30, 45,
+60 and 80 off Tiers 1 to 7), which starts at midnight Eastern on 8 December 2026
 (`LAUNCH` in `game.js`). Before then the old prices apply.
 
 Mallows only come from catching them during a run (`MALLOW_RATE`). A good
