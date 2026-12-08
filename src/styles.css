@@ -1079,3 +1079,84 @@ h2{
 .buddy.gifttile.jiggle .giftart{animation:giftJiggle .5s ease-in-out}
 @keyframes giftJiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-9deg) scale(1.05)}50%{transform:rotate(8deg)}75%{transform:rotate(-4deg)}}
 @media (prefers-reduced-motion: reduce){ .buddy.gifttile.jiggle .giftart{animation:none} }
+
+/* ---------------- winter village ---------------- */
+/* pastel twilight with northern lights, a gingerbread village under icing, a blizzard for the storm */
+#app.theme-winter{
+  --sky-top:#6E73C9;
+  --sky-mid:#BDB1EE;
+  --sky-low:#FFDCEB;
+}
+#app.theme-winter #sun{
+  width:150px;height:150px;top:-36px;right:-26px;
+  background:radial-gradient(circle at 38% 36%,#FFFEF6,#EDE8FF);
+  box-shadow:0 0 0 22px rgba(255,255,255,.14),0 0 0 48px rgba(255,255,255,.07);
+}
+#app.theme-winter .cloud{opacity:.55}
+#app.theme-winter #hills{background:
+  radial-gradient(60% 100% at 22% 100%, #F4EDFD 0 99%, transparent 100%),
+  radial-gradient(58% 92% at 78% 100%, #E9E0FA 0 99%, transparent 100%)}
+#app.theme-winter #ground{
+  border-top:none;
+  background:
+    radial-gradient(#FF9EC7 1.6px, transparent 2.2px) 0 58%/34px 16px repeat-x,
+    radial-gradient(#8FE3C0 1.6px, transparent 2.2px) 17px 74%/34px 16px repeat-x,
+    radial-gradient(#C9A7FF 1.6px, transparent 2.2px) 8px 92%/34px 16px repeat-x,
+    linear-gradient(180deg,#fff 0 30%,#E7A46E 30%,#D08A55 100%);
+}
+#app.theme-winter #ground::after{
+  content:"";position:absolute;left:0;right:0;top:30%;height:12px;
+  background:radial-gradient(circle at 50% 0,#fff 8px,transparent 8.6px) 0 -1px/24px 12px repeat-x;
+}
+#aurora{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+#aurora .ribbon{
+  position:absolute;left:-30%;width:160%;height:70px;border-radius:50%;
+  filter:blur(12px);opacity:.6;mix-blend-mode:screen;
+  animation:auroraDrift 18s ease-in-out infinite alternate;
+}
+#aurora .r1{top:8%;background:linear-gradient(90deg,transparent,#8FFFD0 30%,#9CC8FF 55%,transparent 80%);transform:rotate(-6deg)}
+#aurora .r2{top:18%;height:54px;background:linear-gradient(90deg,transparent 10%,#FFB3E1 40%,#C9A7FF 65%,transparent);transform:rotate(4deg);animation-duration:24s;animation-delay:-8s}
+#aurora .r3{top:3%;height:40px;background:linear-gradient(90deg,transparent 30%,#B8FFE4 55%,transparent 85%);opacity:.35;animation-duration:30s;animation-delay:-15s}
+@keyframes auroraDrift{from{translate:-8% 0;scale:1 1}to{translate:8% 10px;scale:1.05 1.3}}
+#aurora .twinkle{position:absolute;border-radius:50%;background:#FFFBEA;animation:twinkle 3s ease-in-out infinite}
+#app.theme-winter .village{position:absolute;bottom:calc(max(11vh, 64px) - 6px);transform:translateX(-50%)}
+#app.theme-winter .village svg{display:block;width:100%;height:auto}
+#app.theme-winter .village.house{width:clamp(52px,8vw,78px)}
+#app.theme-winter .village.tree{width:clamp(32px,5vw,48px)}
+#app.theme-winter .village.snowman{width:clamp(30px,4.6vw,44px)}
+#app.theme-winter .village.mint{width:clamp(18px,2.6vw,26px);bottom:calc(max(11vh, 64px) - 12px)}
+#app.theme-winter .village.cane{width:clamp(14px,2.2vw,20px)}
+#snowfall{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2}
+.flake.puff{width:1em;height:1em;border-radius:50%;background:#fff;box-shadow:0 0 6px rgba(255,255,255,.9)}
+#fairylights{position:absolute;left:0;right:0;top:0;height:34px;z-index:15;pointer-events:none}
+#fairylights svg{position:absolute;inset:0 0 auto 0;width:100%;height:30px}
+#fairylights .bulb{
+  position:absolute;width:10px;height:10px;margin-left:-5px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#fff 0 18%,var(--c) 30%);
+  box-shadow:0 0 9px 2px var(--c);
+  animation:bulbGlow 2.4s ease-in-out infinite;
+}
+@keyframes bulbGlow{0%,100%{opacity:1}50%{opacity:.6;box-shadow:0 0 3px 0 var(--c)}}
+/* the storm is a lilac blizzard with snow blowing sideways */
+#app.theme-winter #storm{background:linear-gradient(180deg,#5B5E9F 0%,#8A86C2 55%,#BDB4E2 100%)}
+#app.theme-winter #storm::before{
+  content:"";position:absolute;inset:-60px;
+  background:
+    radial-gradient(rgba(255,255,255,.9) 1.8px, transparent 2.4px) 0 0/58px 52px,
+    radial-gradient(rgba(255,255,255,.65) 1.3px, transparent 1.9px) 21px 13px/37px 33px;
+  animation:blizzard 1.1s linear infinite;
+}
+@keyframes blizzard{to{transform:translate(-58px,52px)}}
+/* Herbie's sleigh leaves you in a whiteout instead of the dark */
+#app.theme-winter #blind{
+  background:radial-gradient(ellipse var(--brx,180px) var(--bry,330px) at var(--bx,50%) var(--by,82%),
+    rgba(250,247,255,0) 0%, rgba(250,247,255,.2) 33%, rgba(246,242,255,.74) 60%, rgba(246,242,255,.95) 80%, #F6F2FF 100%);
+}
+#app.theme-winter .eventbanner{background:linear-gradient(135deg,#F1E9FF,#FFE1EF);color:#6A4A9C;box-shadow:0 4px 0 rgba(106,74,156,.15)}
+#app.theme-winter .tierhead.event b{color:#8A5CC8}
+#app.night #snowfall{opacity:.6}
+@media (prefers-reduced-motion: reduce){
+  #fairylights .bulb,#aurora .ribbon,#aurora .twinkle,#app.theme-winter #storm::before{animation:none}
+}
+#app.theme-winter .buddy.eventbuddy{border-color:#DCCDF6;background:#F8F3FF}
+#app.theme-winter .buddy.eventbuddy.sel{border-color:#A77FE0;box-shadow:0 5px 0 #7E59B8}

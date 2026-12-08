@@ -1,6 +1,6 @@
 /* Offline support for Fall. */
 
-const VERSION = 'fall-v10';
+const VERSION = 'fall-v12';
 const CORE = VERSION + '-core';
 const RUNTIME = VERSION + '-runtime';
 
@@ -11,11 +11,12 @@ const BUDDIES = [
   'mooni', 'omar', 'mamu', 'pineapple', 'blueberry-cow', 'bessie', 'mel',
   'cheryl', 'ronnie', 'connor', 'lazy-harp-seal', 'me', 'devin',
   'grandpa-herbie', 'sophie', 'carrie', 'butt-nugget', 'pip', 'pep',
-  'ronnies-milk', 'poppy', 'prissy', 'harmony', 'harvest'
+  'ronnies-milk', 'poppy', 'prissy', 'harmony', 'harvest',
+  'santa-omar', 'candy-cane-cow', 'peppermint-reindeer'
 ].map(function (n) { return 'assets/buddies/' + n + '.webp'; });
 
 // the weather sprites carry their own colours, so each one is a whole file
-const WEATHER = ['rain', 'bolt', 'boss', 'bus']
+const WEATHER = ['rain', 'bolt', 'boss', 'bus', 'sprinkles', 'sleigh']
   .map(function (n) { return 'assets/weather/' + n + '.svg'; });
 
 const PRECACHE = [

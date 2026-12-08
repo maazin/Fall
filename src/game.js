@@ -48,7 +48,11 @@
     { name: 'Prissy', src: 'assets/buddies/prissy.webp' },
     { name: 'Harmony', src: 'assets/buddies/harmony.webp' },
     // limited time: only playable during his event, see EVENTS
-    { name: 'Harvest', src: 'assets/buddies/harvest.webp' }
+    { name: 'Harvest', src: 'assets/buddies/harvest.webp' },
+    // limited time, Snowy Village: Santa Omar is free, the other two are bought and kept
+    { name: 'Santa Omar', src: 'assets/buddies/santa-omar.webp' },
+    { name: 'Candy Cane Cow', src: 'assets/buddies/candy-cane-cow.webp' },
+    { name: 'Peppermint Reindeer', src: 'assets/buddies/peppermint-reindeer.webp' }
   ];
 
   /* ---------------- buddy perks ----------------
@@ -154,7 +158,19 @@
 
     'Harvest':        { t:'Bountiful',      d:'Mallows fall 50% more often',
                         mallowLuck:1.5,
-                        long:'A turkey who only visits for Thanksgiving week, and he brings the feast with him: mallows fall half as often again whenever you play him, so his week is the best time there is to save up. He is free for everybody while he is here and gone again after the 3rd of December, but anything you buy with his mallows is yours to keep.' }
+                        long:'A turkey who only visits for Thanksgiving week, and he brings the feast with him: mallows fall half as often again whenever you play him, so his week is the best time there is to save up. He is free for everybody while he is here and gone again after the 3rd of December, but anything you buy with his mallows is yours to keep.' },
+
+    'Santa Omar':     { t:'Ho Ho Hug',      d:'Friends pay 1 extra, cocoa falls 25% more',
+                        friendBonus:1, mallowLuck:1.25,
+                        long:'Omar in his Santa suit, free for everybody while the snow is here. Every friend pays one extra point, like his everyday hug, and cocoa falls a quarter as often again, so he is the easiest way to save up for the other holiday friends.' },
+
+    'Candy Cane Cow': { t:'Sweet Pull',     d:'A little magnetic, and more stars',
+                        pull:1, magnetBoost:1.4, starLuck:1.5,
+                        long:'Striped like a candy cane and just as sticky: friends drift toward her a little all the time, magnets pull harder, and stars fall half as often again. Only around for the holidays, but once you buy her she is yours to keep.' },
+
+    'Peppermint Reindeer': { t:'Sleigh Team', d:'Quick hooves, never blinded by the sleigh',
+                        speed:1.25, snap:1.3, busProof:1,
+                        long:'He pulls Herbie\u2019s sleigh for a living, so it can knock his streak down but it can never leave him in the whiteout. He moves a quarter faster than most buddies too. Only around for the holidays, but once you buy him he is yours to keep.' }
   };
 
   const NO_PERK = { t:'Squishy', d:'A good all-rounder' };
@@ -196,6 +212,8 @@
 
   /* ---------------- limited-time events ---------------- */
   /* An event runs off the player's own clock from start to end. */
+  // the holiday update (price cuts, gift odds, Snowy Village) goes live at midnight Eastern on 8 December
+  const LAUNCH = Date.UTC(2026, 11, 8, 5, 0);
   const EVENTS = [
     {
       id: 'thanksgiving2026',
@@ -207,12 +225,46 @@
       theme: 'autumn',
       greeting: 'Happy Thanksgiving!',
       banner: 'Harvest is here for one week only, and every buddy is 30% off!'
+    },
+    {
+      id: 'christmas2026',
+      name: 'Snowy Village',
+      start: LAUNCH,
+      end: Date.UTC(2027, 0, 2, 5, 0),
+      buddies: ['Santa Omar', 'Candy Cane Cow', 'Peppermint Reindeer'],
+      // free unless priced here; bought ones are kept after the event
+      prices: { 'Candy Cane Cow': 40, 'Peppermint Reindeer': 60 },
+      sale: 0.30,
+      theme: 'winter',
+      greeting: 'Happy holidays!',
+      banner: 'Snow has reached the village! Santa Omar is free, two more holiday friends are here for a limited time, and every buddy is 30% off.'
     }
   ];
+  // on localhost only, ?event=<id> shows that event early so it can be tested
+  const PREVIEW_EVENT = (function(){
+    try{
+      if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return '';
+      return new URLSearchParams(location.search).get('event') || '';
+    }catch(e){ return ''; }
+  })();
   const EVENT = EVENTS.filter(function(e){
+    if(PREVIEW_EVENT) return e.id === PREVIEW_EVENT;
     const now = Date.now();
     return now >= e.start && now < e.end;
   })[0] || null;
+  const WINTER = !!(EVENT && EVENT.theme === 'winter');
+  const UPDATE_LIVE = Date.now() >= LAUNCH || PREVIEW_EVENT === 'christmas2026';
+  // the winter village swaps the rain for a sprinkle cloud, Herbie's bus for his sleigh and the chest for a present
+  const SPRITE = { rain: WINTER ? 'sprinkles' : 'rain', bus: WINTER ? 'sleigh' : 'bus' };
+  const CHEST_WORDS = WINTER ? {
+    float: 'PRESENT!', away: 'the present got away!', tally: 'Present', title: 'A present!',
+    inside: 'Something is rattling around inside.', full: 'A present full of mallows!',
+    fullText: 'You already own everyone you can buy right now, so it was packed with mallows instead.'
+  } : {
+    float: 'TREASURE!', away: 'the chest got away!', tally: 'Treasure chest', title: 'Treasure chest!',
+    inside: 'Something is rattling around inside\u2026', full: 'A chest full of mallows!',
+    fullText: 'You already own everyone you can buy right now, so it was packed with mallows instead.'
+  };
   /* A teaser for the next event: a few small hints, gone once it ends or a winter event starts */
   const TEASER = {
     start: Date.UTC(2026, 11, 1, 0, 0),
@@ -231,6 +283,9 @@
   });
   const LIVE_EVENT_IDS = EVENT ? EVENT_IDS.filter(function(i){ return EVENT.buddies.indexOf(CHARS[i].name) > -1; }) : [];
   function isEventBuddy(i){ return EVENT_IDS.indexOf(i) > -1; }
+  function isLiveEventBuddy(i){ return LIVE_EVENT_IDS.indexOf(i) > -1; }
+  // a live event buddy with a price is bought; one without is free while the event runs
+  function eventPrice(i){ return (isLiveEventBuddy(i) && EVENT.prices && EVENT.prices[CHARS[i].name]) || 0; }
 
   const FALLABLE = CHARS.map(function(c, i){ return i; })
     .filter(function(i){ return TWIN_IDS.indexOf(i) < 0 && PRIVATE_IDS.indexOf(i) < 0; })
@@ -271,7 +326,9 @@
   });
   const TILE_ORDER = [].concat.apply([], TIER_TILES);
 
-  function basePriceOf(i){ return TIERS[TIER_OF[i]].price; }
+  // the holiday update cuts every tier for good: 5 off Tier 1, 10 off Tier 2, 15 off Tier 3 and so on
+  function tierPrice(t){ return TIERS[t].price - (UPDATE_LIVE ? 5 * (t + 1) : 0); }
+  function basePriceOf(i){ return isEventBuddy(i) ? eventPrice(i) : tierPrice(TIER_OF[i]); }
   /* the sale price: rounded to a tidy 5, never below 5 */
   function salePrice(p){ return EVENT && EVENT.sale ? Math.max(5, Math.round(p * (1 - EVENT.sale) / 5) * 5) : p; }
   function priceOf(i){ return salePrice(basePriceOf(i)); }
@@ -284,7 +341,7 @@
   let unlocked = loadJSON('squishUnlocked', {});
   if(!unlocked || typeof unlocked !== 'object') unlocked = {};
   function isUnlocked(i){
-    if(isEventBuddy(i)) return LIVE_EVENT_IDS.indexOf(i) > -1;
+    if(isEventBuddy(i)) return !!unlocked[i] || (isLiveEventBuddy(i) && !eventPrice(i));
     if(unlocked[i]) return true;
     const m = swapPartner(i);
     return m >= 0 && !!unlocked[m];
@@ -296,6 +353,8 @@
      if it ever has fewer than two */
   function gateFor(t){ return t === 0 ? 0 : Math.min(TIER_GATE, TIER_TILES[t - 1].length); }
   function tierOpen(t){ return t === 0 || ownedIn(t - 1) >= gateFor(t); }
+  // whether this buddy can be bought right now: its tier is open, or it is a priced event buddy
+  function canBuy(i){ return isEventBuddy(i) ? eventPrice(i) > 0 : tierOpen(TIER_OF[i]); }
   // event buddies do not count: everybody still chooses a starter first
   function hasStarter(){ return TILE_ORDER.some(isUnlocked); }
 
@@ -313,13 +372,51 @@
   }
   /* ---------------- treasure chests ---------------- */
   /* Very rarely a little treasure chest falls instead of a friend: at most one a run, never in the first CHEST_AFTER seconds */
-  const CHEST_RATE = 0.0008;      // share of spawns, roughly one run in thirty-five
+  // after the update the gaps between gifts grow: 1 run before the first, then 10, 50, and 100 after that
+  const CHEST_STEPS = [1, 10, 50, 100];
+  const CHEST_RATE = UPDATE_LIVE ? 0.004 : 0.0008;  // share of spawns once the gap is over, about one run in seven
   const CHEST_AFTER = 20;         // seconds into a run before one can fall
-  const CHEST_GAP = 15;           // runs that must pass after a chest before another can fall
+  const CHEST_GAP = 15;           // the old fixed gap, until the update
+  function chestGap(){
+    if(!UPDATE_LIVE) return CHEST_GAP;
+    let found = 0; try{ found = parseInt(localStorage.getItem('squishChestFound') || '0', 10) || 0; }catch(e){}
+    return CHEST_STEPS[Math.min(found, CHEST_STEPS.length - 1)];
+  }
   const CHEST_MALLOWS = 60;       // the prize when every buyable buddy is owned
   let chestSeen = false;          // one has fallen this run (or the cooldown is still running)
   let runChest = false;           // and you caught it
+  function presentArt(lidClass){
+    return '<rect x="18" y="46" width="64" height="39" rx="8" fill="#FF9EC7" stroke="#fff" stroke-width="5"/>' +
+      '<g fill="#fff" opacity=".55"><circle cx="26" cy="78" r="2.6"/><circle cx="75" cy="77" r="2.6"/><circle cx="74" cy="54" r="2"/><circle cx="27" cy="54" r="2"/></g>' +
+      '<rect x="44" y="48" width="12" height="35" fill="#8FE3C0"/>' +
+      '<circle cx="34" cy="63" r="3.4" fill="#4B2A55"/><circle cx="66" cy="63" r="3.4" fill="#4B2A55"/>' +
+      '<circle cx="35.2" cy="61.8" r="1.2" fill="#fff"/><circle cx="67.2" cy="61.8" r="1.2" fill="#fff"/>' +
+      '<ellipse cx="28" cy="71" rx="4.2" ry="2.5" fill="#FF6FA6" opacity=".6"/><ellipse cx="72" cy="71" rx="4.2" ry="2.5" fill="#FF6FA6" opacity=".6"/>' +
+      '<path d="M45 70q5 5 10 0" stroke="#4B2A55" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+      '<g class="' + (lidClass || '') + '">' +
+        '<path d="M50 34c-7-15-28-17-25-5 2 6 13 7 25 5zM50 34c7-15 28-17 25-5-2 6-13 7-25 5z" fill="#8FE3C0" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>' +
+        '<rect x="13" y="32" width="74" height="17" rx="7" fill="#FFB8D8" stroke="#fff" stroke-width="5"/>' +
+        '<rect x="44" y="34" width="12" height="13" fill="#8FE3C0"/>' +
+      '</g>';
+  }
+  /* during the village a mallow falls as a marshmallow bobbing in a mug of cocoa */
+  function cocoaArt(hat){
+    return '<path d="M28 26q-5-6 0-11t0-11M72 24q-5-6 0-11" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" opacity=".85"/>' +
+      '<path d="M76 56h5a10 10 0 0 1 0 20h-5" stroke="#fff" stroke-width="10" fill="none"/>' +
+      '<path d="M76 56h5a10 10 0 0 1 0 20h-5" stroke="#9CC8FF" stroke-width="5" fill="none"/>' +
+      '<ellipse cx="50" cy="51" rx="28" ry="6.5" fill="#8A5A44" stroke="#fff" stroke-width="4"/>' +
+      '<rect x="34" y="27" width="32" height="27" rx="9" fill="#FFF3F8" stroke="#F2B8D2" stroke-width="3"/>' +
+      '<ellipse cx="50" cy="29.5" rx="13" ry="3" fill="#FFC9E1"/>' +
+      '<circle cx="44" cy="40" r="2.8" fill="#4B2A55"/><circle cx="56" cy="40" r="2.8" fill="#4B2A55"/>' +
+      '<path d="M47 45q3 3 6 0" stroke="#4B2A55" stroke-width="2.4" fill="none" stroke-linecap="round"/>' +
+      '<ellipse cx="39" cy="45" rx="3" ry="1.8" fill="#FF9EC7"/><ellipse cx="61" cy="45" rx="3" ry="1.8" fill="#FF9EC7"/>' +
+      (hat ? '<g transform="translate(5 1) scale(.9)">' + santaHat() + '</g>' : '') +
+      '<path d="M21 55h58v19c0 9-9 13-29 13s-29-4-29-13z" fill="#9CC8FF" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>' +
+      '<path d="' + HEART_PATH + '" transform="translate(41 63) scale(.18)" fill="#fff" opacity=".85"/>' +
+      '<path d="M27 61v12" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".45"/>';
+  }
   function chestArt(lidClass){
+    if(WINTER) return presentArt(lidClass);
     return '<g class="' + (lidClass || '') + '">' +
         '<path d="M16 47V39Q16 22 50 22Q84 22 84 39V47Z" fill="#FF9CC8" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>' +
         '<rect x="27" y="23" width="8" height="24" fill="#FFC53C"/><rect x="65" y="23" width="8" height="24" fill="#FFC53C"/>' +
@@ -372,9 +469,9 @@
              '<rect x="8" y="30" width="84" height="16" rx="5" fill="#F05A60" stroke="#B8323A" stroke-width="4"/>' +
              '<rect x="44" y="30" width="12" height="60" fill="#FFD84D"/>' +
              '<path d="M50 30c-6-14-26-18-24-6 1 6 12 7 24 6zM50 30c6-14 26-18 24-6-1 6-12 7-24 6z" fill="#FFD84D" stroke="#E0A21C" stroke-width="3.5" stroke-linejoin="round"/>',
-    rain:    '<image href="assets/weather/rain.svg" x="0" y="0" width="100" height="100"/>',
+    rain:    '<image href="assets/weather/' + SPRITE.rain + '.svg" x="0" y="0" width="100" height="100"/>',
     cloudbolt: '<image href="assets/weather/bolt.svg" x="0" y="0" width="100" height="100"/>',
-    bus:     '<image href="assets/weather/bus.svg" x="0" y="0" width="100" height="100"/>'
+    bus:     '<image href="assets/weather/' + SPRITE.bus + '.svg" x="0" y="0" width="100" height="100"/>'
   };
   function icon(name, cls){
     return '<svg class="ico-svg' + (cls ? ' ' + cls : '') + '" viewBox="0 0 100 100" aria-hidden="true">' + (ICONS[name] || '') + '</svg>';
@@ -1187,6 +1284,78 @@
     world.insertBefore(holder, document.getElementById('stage'));
   }
 
+  /* winter: a string of fairy lights across the top, steady snowfall, and the help screen's words */
+  function applyWinter(){
+    const aurora = document.createElement('div');
+    aurora.id = 'aurora';
+    aurora.setAttribute('aria-hidden', 'true');
+    aurora.innerHTML = '<i class="ribbon r1"></i><i class="ribbon r2"></i><i class="ribbon r3"></i>';
+    for(let k = 0; k < 26; k++){
+      const st = document.createElement('span');
+      st.className = 'twinkle';
+      st.style.left = (Math.random() * 98) + '%';
+      st.style.top = (Math.random() * 42) + '%';
+      const z = 2 + Math.random() * 2.5;
+      st.style.width = st.style.height = z.toFixed(1) + 'px';
+      st.style.animationDelay = (-Math.random() * 3).toFixed(2) + 's';
+      aurora.appendChild(st);
+    }
+    document.getElementById('sky').after(aurora);
+
+    const n = Math.max(3, Math.round(window.innerWidth / 140)), per = 4;
+    const lights = document.createElement('div');
+    lights.id = 'fairylights';
+    lights.setAttribute('aria-hidden', 'true');
+    let wire = 'M0 4';
+    for(let k = 0; k < n; k++) wire += 'Q' + ((k + 0.5) * 100 / n).toFixed(2) + ' 32 ' + ((k + 1) * 100 / n).toFixed(2) + ' 4';
+    lights.innerHTML = '<svg viewBox="0 0 100 30" preserveAspectRatio="none"><path d="' + wire + '" stroke="#8D7FB8" stroke-width="1.6" fill="none" vector-effect="non-scaling-stroke"/></svg>';
+    const colours = ['#FF8CC6', '#FFD84D', '#8FE3C0', '#9CC8FF', '#C9A7FF'];
+    let c = 0;
+    for(let k = 0; k < n; k++){
+      for(let j = 0; j < per; j++){
+        const u = (j + 0.5) / per;
+        const b = document.createElement('span');
+        b.className = 'bulb';
+        b.style.left = ((k + u) * 100 / n).toFixed(2) + '%';
+        b.style.top = (4 + 56 * u * (1 - u) - 1).toFixed(1) + 'px';
+        b.style.setProperty('--c', colours[c % colours.length]);
+        b.style.animationDelay = (-(c * 0.37) % 2.4).toFixed(2) + 's';
+        c++;
+        lights.appendChild(b);
+      }
+    }
+    world.insertBefore(lights, document.getElementById('stage'));
+
+    if(!reduceMotion){
+      const holder = document.createElement('div');
+      holder.id = 'snowfall';
+      holder.setAttribute('aria-hidden', 'true');
+      for(let k = 0; k < 22; k++){
+        const f = document.createElement('span');
+        // half are flakes, half are soft round snowballs
+        f.className = 'flake' + (k % 2 ? ' puff' : '');
+        f.innerHTML = k % 2 ? '' : icon('snow');
+        f.style.left = (Math.random() * 98) + '%';
+        f.style.fontSize = (k % 2 ? 5 + Math.random() * 5 : 9 + Math.random() * 9) + 'px';
+        f.style.opacity = (0.55 + Math.random() * 0.4).toFixed(2);
+        f.style.animationDuration = (11 + Math.random() * 12).toFixed(1) + 's, ' + (2.6 + Math.random() * 2.4).toFixed(1) + 's';
+        f.style.animationDelay = (-Math.random() * 23).toFixed(1) + 's, ' + (-Math.random() * 4).toFixed(1) + 's';
+        holder.appendChild(f);
+      }
+      world.insertBefore(holder, document.getElementById('stage'));
+    }
+
+    function ruleText(sel, words){
+      const chip = document.querySelector(sel);
+      const label = chip && chip.nextElementSibling;
+      if(label && label.firstChild) label.firstChild.textContent = words;
+    }
+    ruleText('[data-icon="rain"]', 'Dodge the sprinkle cloud');
+    ruleText('[data-icon="bus"]', 'Dodge Herbie\u2019s sleigh');
+    ruleText('#ruleChest', 'Catch a present');
+    ruleText('#ruleMallow', 'Catch a cocoa');
+  }
+
   function applyEvent(){
     if(!EVENT) return;
     app.classList.add('theme-' + EVENT.theme);
@@ -1194,6 +1363,7 @@
     if(eb) eb.textContent = EVENT.greeting;
     const banner = document.getElementById('eventBanner');
     if(banner){ banner.textContent = EVENT.banner; banner.classList.remove('hidden'); }
+    if(WINTER) applyWinter();
     if(EVENT.theme === 'autumn' && !reduceMotion){
       const holder = document.createElement('div');
       holder.id = 'leaves';
@@ -1214,9 +1384,46 @@
     }
   }
 
+  /* the winter village: snowy cottages with lit windows, pine trees and candy canes along the snow line */
+  const VILLAGE = {
+    house: '<svg viewBox="0 0 60 60"><rect x="10" y="26" width="40" height="32" rx="5" fill="#D9965F" stroke="#fff" stroke-width="2.5"/>' +
+      '<path d="M4 31L30 7l26 24z" fill="#FFB8D8" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>' +
+      '<path d="M8 31q3 6 6 0 3 5 6 0 3 6 6 0 3 5 6 0 3 6 6 0 3 5 6 0 3 6 6 0" fill="#fff"/>' +
+      '<circle cx="30" cy="7" r="3.4" fill="#8FE3C0" stroke="#fff" stroke-width="1.5"/><circle cx="20" cy="19" r="2.4" fill="#FFD84D"/><circle cx="40" cy="19" r="2.4" fill="#9CC8FF"/>' +
+      '<circle cx="21" cy="39" r="5" fill="#FFE58A" stroke="#fff" stroke-width="2"/><circle cx="39" cy="39" r="5" fill="#FFE58A" stroke="#fff" stroke-width="2"/>' +
+      '<circle cx="21" cy="40" r="2.2" fill="#4B2A55"/><circle cx="39" cy="40" r="2.2" fill="#4B2A55"/><circle cx="21.8" cy="39.2" r=".8" fill="#fff"/><circle cx="39.8" cy="39.2" r=".8" fill="#fff"/>' +
+      '<ellipse cx="14.5" cy="47" rx="3" ry="1.8" fill="#FF8CB4" opacity=".8"/><ellipse cx="45.5" cy="47" rx="3" ry="1.8" fill="#FF8CB4" opacity=".8"/>' +
+      '<path d="M27 46q3 3 6 0" stroke="#4B2A55" stroke-width="1.8" fill="none" stroke-linecap="round"/>' +
+      '<path d="M25 58v-5a5 5 0 0 1 10 0v5z" fill="#8A5A3B"/></svg>',
+    tree: '<svg viewBox="0 0 40 60"><rect x="17" y="47" width="6" height="11" rx="2" fill="#fff"/><path d="M17 50h6M17 55h6" stroke="#FF6F91" stroke-width="2"/>' +
+      '<path d="M20 9C29 22 36 35 36 44q-16 7-32 0C4 35 11 22 20 9z" fill="#8FE3C0" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>' +
+      '<path d="M11 31q9-4 17-6M7 41q13-5 26-7" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/>' +
+      '<g stroke-width="2.2" stroke-linecap="round"><path d="M14 24l2 2" stroke="#FF6F91"/><path d="M25 35l2-1" stroke="#FFD84D"/><path d="M16 38l1 2" stroke="#C9A7FF"/><path d="M27 27l-1 2" stroke="#5CC8FF"/></g>' +
+      '<path d="M20 1l2.2 4.6 5 .7-3.6 3.5.9 5L20 12.4l-4.5 2.4.9-5-3.6-3.5 5-.7z" fill="#FFD84D" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></svg>',
+    snowman: '<svg viewBox="0 0 40 58"><circle cx="20" cy="42" r="14" fill="#fff" stroke="#E3D7F2" stroke-width="2"/><circle cx="20" cy="20" r="11" fill="#fff" stroke="#E3D7F2" stroke-width="2"/>' +
+      '<path d="M9 14a11 11 0 0 1 22 0" stroke="#FF8CC6" stroke-width="2.5" fill="none"/><circle cx="9" cy="17" r="4" fill="#FF8CC6" stroke="#fff" stroke-width="1.5"/><circle cx="31" cy="17" r="4" fill="#FF8CC6" stroke="#fff" stroke-width="1.5"/>' +
+      '<circle cx="16" cy="20" r="1.7" fill="#4B2A55"/><circle cx="24" cy="20" r="1.7" fill="#4B2A55"/><path d="M20 22l5 1.5-5 1z" fill="#FF9F43"/>' +
+      '<ellipse cx="13" cy="25" rx="2.4" ry="1.4" fill="#FF9EC7"/><ellipse cx="27" cy="25" rx="2.4" ry="1.4" fill="#FF9EC7"/>' +
+      '<path d="M9 31q11 5 22 0" stroke="#8FE3C0" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M27 32l3 8" stroke="#8FE3C0" stroke-width="4" stroke-linecap="round"/>' +
+      '<circle cx="20" cy="40" r="1.6" fill="#C9A7FF"/><circle cx="20" cy="47" r="1.6" fill="#C9A7FF"/></svg>',
+    mint: '<svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="12.5" fill="#fff" stroke="#fff" stroke-width="2"/><path d="M15 15L26.0 15.0A11 11 0 0 1 24.5 20.5z" fill="#FF6F91"/><path d="M15 15L20.5 24.5A11 11 0 0 1 15.0 26.0z" fill="#FF6F91"/><path d="M15 15L9.5 24.5A11 11 0 0 1 5.5 20.5z" fill="#FF6F91"/><path d="M15 15L4.0 15.0A11 11 0 0 1 5.5 9.5z" fill="#FF6F91"/><path d="M15 15L9.5 5.5A11 11 0 0 1 15.0 4.0z" fill="#FF6F91"/><path d="M15 15L20.5 5.5A11 11 0 0 1 24.5 9.5z" fill="#FF6F91"/><circle cx="15" cy="15" r="3" fill="#fff"/><circle cx="15" cy="15" r="12.5" fill="none" stroke="#FFD0DE" stroke-width="1.5"/></svg>',
+    cane: '<svg viewBox="0 0 24 50"><path d="M15 48V14a6 6 0 0 0-12 0" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round"/>' +
+      '<path d="M15 48V14a6 6 0 0 0-12 0" stroke="#FF6F91" stroke-width="7" fill="none" stroke-dasharray="4 4" stroke-linecap="butt"/></svg>'
+  };
   function makeFlowers(){
     const holder = document.getElementById('flowers');
     holder.innerHTML = '';
+    if(WINTER){
+      const row = ['house', 'mint', 'tree', 'snowman', 'house', 'cane', 'tree', 'mint', 'house'];
+      row.forEach(function(kind, i){
+        const v = document.createElement('div');
+        v.className = 'village ' + kind;
+        v.innerHTML = VILLAGE[kind];
+        v.style.left = (2 + i * 11 + Math.random() * 4) + '%';
+        holder.appendChild(v);
+      });
+      return;
+    }
     for(let i=0;i<9;i++){
       const f = document.createElement('div');
       f.className = 'flower';
@@ -1235,7 +1442,7 @@
   function fillTile(b, i){
     const c = CHARS[i], pk = PERKS[c.name] || NO_PERK;
     const open = isUnlocked(i);
-    const sealed = !open && !tierOpen(TIER_OF[i]);
+    const sealed = !open && !canBuy(i);
     b.dataset.ci = i;
     b.classList.toggle('locked', !open);
     b.classList.toggle('sealed', sealed);
@@ -1293,9 +1500,21 @@
     if(EVENT && LIVE_EVENT_IDS.length){
       const eh = document.createElement('p');
       eh.className = 'tierhead event';
-      eh.innerHTML = '<b>' + EVENT.name + ' \u00B7 limited</b><small>free for everyone this week</small>';
+      eh.innerHTML = '<b>' + EVENT.name + ' \u00B7 limited</b><small>' + (EVENT.prices ? 'here for a limited time' : 'free for everyone this week') + '</small>';
       buddyGrid.appendChild(eh);
       LIVE_EVENT_IDS.forEach(function(i){
+        const b = makeTile(i);
+        b.classList.add('eventbuddy');
+        buddyGrid.appendChild(b);
+      });
+    }
+    const kept = EVENT_IDS.filter(function(i){ return !isLiveEventBuddy(i) && unlocked[i]; });
+    if(kept.length){
+      const kh = document.createElement('p');
+      kh.className = 'tierhead event';
+      kh.innerHTML = '<b>Limited editions</b><small>yours to keep</small>';
+      buddyGrid.appendChild(kh);
+      kept.forEach(function(i){
         const b = makeTile(i);
         b.classList.add('eventbuddy');
         buddyGrid.appendChild(b);
@@ -1315,7 +1534,7 @@
       const h = document.createElement('p');
       h.className = 'tierhead' + (open ? '' : ' shut');
       h.innerHTML = '<b>Tier ' + (k + 1) + ' \u00B7 ' + t.name + '</b><small>' +
-        (open ? mallowIcon() + priceHtml(t.price) + ' each'
+        (open ? mallowIcon() + priceHtml(tierPrice(k)) + ' each'
               : icon('lock', 'tiny') + 'own ' + gateFor(k) + ' from Tier ' + k + ' to open') + '</small>';
       buddyGrid.appendChild(h);
       TIER_TILES[k].forEach(function(i){ buddyGrid.appendChild(makeTile(i)); });
@@ -1346,7 +1565,7 @@
     startBtn.classList.remove('buy', 'short');
     if(isUnlocked(picked)){ startBtn.textContent = "Let's play!"; return; }
     const t = TIER_OF[picked];
-    if(!tierOpen(t)){
+    if(!canBuy(picked)){
       startBtn.classList.add('short');
       startBtn.textContent = 'Own ' + gateFor(t) + ' Tier ' + t + ' buddies first';
       return;
@@ -1362,7 +1581,7 @@
   }
   function tryUnlock(){
     const p = priceOf(picked);
-    if(mallows < p || !tierOpen(TIER_OF[picked])){
+    if(mallows < p || !canBuy(picked)){
       sfx.bad(W / 2); buzz(HAPTIC.rain);
       startBtn.classList.remove('nope'); void startBtn.offsetWidth; startBtn.classList.add('nope');
       return;
@@ -1873,7 +2092,12 @@
     comboT = 0; bestCombo = 0; bossCleared = false; mimicsCaught = 0; purseUses = 0;
     pw.magnet = 0; pw.slow = 0; pw.x2 = 0; pw.blaster = 0;
     runCaught = {}; runMallows = 0; runChest = false;
-    let chestWait = 0; try{ chestWait = parseInt(localStorage.getItem('squishChestWait') || '0', 10) || 0; }catch(e){}
+    let chestWait = 0;
+    try{
+      const w = localStorage.getItem('squishChestWait');
+      // a brand new player waits out the first gap too
+      chestWait = w === null ? (UPDATE_LIVE ? CHEST_STEPS[0] : 0) : (parseInt(w, 10) || 0);
+    }catch(e){}
     chestSeen = chestWait > 0;
     if(chestWait > 0){ try{ localStorage.setItem('squishChestWait', String(chestWait - 1)); }catch(e){} }
     if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
@@ -2209,7 +2433,7 @@
     else if(r < starC + boltC + rainC + busC + pwC) kind = pickPowerUp();
     else if(r < starC + boltC + rainC + busC + pwC + mimicC) kind = 'mimic';
     else if(r < starC + boltC + rainC + busC + pwC + mimicC + mallowC) kind = 'mallow';
-    else if(r < starC + boltC + rainC + busC + pwC + mimicC + mallowC + chestC){ kind = 'chest'; chestSeen = true; try{ localStorage.setItem('squishChestWait', String(CHEST_GAP)); }catch(e){} }
+    else if(r < starC + boltC + rainC + busC + pwC + mimicC + mallowC + chestC){ kind = 'chest'; chestSeen = true; try{ localStorage.setItem('squishChestWait', String(chestGap())); }catch(e){} }
 
     if(kind === 'bus'){
       // a bus is a big thing, so it gets a bigger box and is kept off the edges
@@ -2309,7 +2533,7 @@
     } else if(kind === 'mallow'){
       el.classList.add('mallow');
       el.innerHTML = '<div class="art"><svg viewBox="0 0 100 100" style="width:100%;height:100%;filter:drop-shadow(0 0 9px rgba(255,158,199,.95))">' +
-        mallowArt('#fff', TEASING && Math.random() < 0.2) + '</svg></div>';
+        (WINTER ? cocoaArt(Math.random() < 0.25) : mallowArt('#fff', TEASING && Math.random() < 0.2)) + '</svg></div>';
     } else if(kind === 'star'){
       el.innerHTML = '<div class="art"><svg viewBox="0 0 100 100" style="width:100%;height:100%;filter:drop-shadow(0 0 10px rgba(255,197,60,.9))">' +
         '<path d="M50 6l12.6 25.6 28.3 4.1-20.5 20 4.9 28.2L50 70.6 24.7 83.9l4.9-28.2-20.5-20 28.3-4.1z" fill="#FFC53C" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>' +
@@ -2332,9 +2556,9 @@
       el.innerHTML = '<div class="art"><img src="assets/weather/bolt.svg" alt=""></div>';
     } else if(kind === 'bus'){
       el.classList.add('bus');
-      el.innerHTML = '<div class="art"><img src="assets/weather/bus.svg" alt=""></div>';
+      el.innerHTML = '<div class="art"><img src="assets/weather/' + SPRITE.bus + '.svg" alt=""></div>';
     } else {
-      el.innerHTML = '<div class="art"><img src="assets/weather/rain.svg" alt=""></div>';
+      el.innerHTML = '<div class="art"><img src="assets/weather/' + SPRITE.rain + '.svg" alt=""></div>';
     }
 
     const f = {
@@ -2591,8 +2815,16 @@
        the streak, it just goes in the jar for the end of the run. */
     if(f.kind === 'chest'){
       runChest = true;
+      // each gift caught moves you to the next, longer gap
+      if(UPDATE_LIVE){
+        try{
+          const found = (parseInt(localStorage.getItem('squishChestFound') || '0', 10) || 0) + 1;
+          localStorage.setItem('squishChestFound', String(found));
+          localStorage.setItem('squishChestWait', String(chestGap()));
+        }catch(e){}
+      }
       ripple(cx, cy, f.size * 1.8, 'rgba(255,216,77,.95)');
-      floatText('TREASURE!', cx, cy, 'star');
+      floatText(CHEST_WORDS.float, cx, cy, 'star');
       burst(cx, cy, ['#FFC53C','#FFD84D','#FF9CC8','#FFF'], 30, 'spark');
       shake(0.2); freeze(0.08);
       sfx.comboUp(4); buzz(HAPTIC.comboUp);
@@ -2693,7 +2925,7 @@
       mercyT = MERCY;
       player.classList.add('mercy');
       player.classList.remove('ouch'); void player.offsetWidth; player.classList.add('ouch');
-      floatText('BUS!', cx, cy, 'bad');
+      floatText(WINTER ? 'SLEIGH!' : 'BUS!', cx, cy, 'bad');
       burst(cx, cy, ['#E8423A','#FF8A80','#FFF1D2','#3D3352','#FFF'], 26);
       shake(0.75); freeze(0.11); buzz(HAPTIC.bus);
       sfx.busCrash(cx);
@@ -3170,7 +3402,7 @@
         // falling at once that made the multiplier unreachable. The streak now
         // lives on the catch timer and breaks only when you take damage.
         if(f.kind === 'chest' && f.y < H + f.size * 2){
-          floatText('the chest got away!', f.x, groundY - f.size, 'bad');
+          floatText(CHEST_WORDS.away, f.x, groundY - f.size, 'bad');
           sfx.bad(f.x);
         }
         if(f.kind === 'friend'){
@@ -3389,19 +3621,19 @@
     // a treasure chest caught this run: a buddy from the tiers you can buy from
     let chestPrize = null;
     if(runChest){
-      const pool = TILE_ORDER.filter(function(i){ return !isUnlocked(i) && tierOpen(TIER_OF[i]); });
+      const pool = TILE_ORDER.concat(LIVE_EVENT_IDS).filter(function(i){ return !isUnlocked(i) && canBuy(i); });
       if(pool.length){
         const won = pool[(Math.random() * pool.length) | 0];
         unlocked[won] = 1;
         saveJSON('squishUnlocked', unlocked);
         buildPicker();
         chestPrize = { ci: won };
-        tallyRow('Treasure chest', 'opened it: ' + CHARS[won].name + ' is yours!', '<svg class="ico-svg" viewBox="10 16 80 74">' + chestArt() + '</svg>', 'chest');
+        tallyRow(CHEST_WORDS.tally, 'opened it: ' + CHARS[won].name + ' is yours!', '<svg class="ico-svg" viewBox="10 16 80 74">' + chestArt() + '</svg>', 'chest');
       } else {
         mallows += CHEST_MALLOWS;
         saveJSON('squishMallows', mallows);
         chestPrize = { mallows: CHEST_MALLOWS };
-        tallyRow('Treasure chest', 'full of mallows', '+' + CHEST_MALLOWS + ' ' + mallowIcon(), 'chest');
+        tallyRow(CHEST_WORDS.tally, 'full of mallows', '+' + CHEST_MALLOWS + ' ' + mallowIcon(), 'chest');
       }
     }
     renderWallets();
@@ -3489,8 +3721,8 @@
       m.classList.remove('hidden');
     }
     // no spoilers: the name only appears once the lid is off
-    title.textContent = 'Treasure chest!';
-    text.textContent = 'Something is rattling around inside\u2026';
+    title.textContent = CHEST_WORDS.title;
+    text.textContent = CHEST_WORDS.inside;
     btn.classList.add('waiting');
     box.classList.remove('open'); void box.offsetWidth;
     chestReveal.classList.remove('hidden');
@@ -3500,8 +3732,8 @@
         title.textContent = 'You found ' + CHARS[prize.ci].name + '!';
         text.textContent = perkOf(prize.ci).t + ': ' + perkOf(prize.ci).d + '. Unlocked and ready to play.';
       } else {
-        title.textContent = 'A chest full of mallows!';
-        text.textContent = 'You already own everyone you can buy right now, so it was packed with mallows instead.';
+        title.textContent = CHEST_WORDS.full;
+        text.textContent = CHEST_WORDS.fullText;
       }
       btn.classList.remove('waiting');
       box.classList.add('open');
@@ -3528,7 +3760,7 @@
   applyEvent();
   applyTeaser();
   const ruleMallow = document.getElementById('ruleMallow');
-  if(ruleMallow) ruleMallow.innerHTML = mallowIcon();
+  if(ruleMallow) ruleMallow.innerHTML = WINTER ? '<svg viewBox="12 2 82 90" style="width:34px;height:36px">' + cocoaArt(false) + '</svg>' : mallowIcon();
   [].forEach.call(document.querySelectorAll('[data-icon]'), function(el){ el.innerHTML = icon(el.dataset.icon); });
   [].forEach.call(document.querySelectorAll('[data-gift]'), function(el){
     const g = el.dataset.gift;

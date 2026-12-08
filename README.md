@@ -53,22 +53,28 @@ tier below.
 
 | Tier | Price | Buddies |
 | --- | --- | --- |
-| 1 Starters | pick 1 free, 15 each after | Omar, Sophie, Pep |
-| 2 Squishlings | 25 | Lazy Harp Seal, Butt Nugget, Grandpa Herbie |
-| 3 Sprouts | 90 | Pip, Cheryl, Prissy |
-| 4 Snugglers | 130 | Harmony, Connor, Carrie |
-| 5 Champions | 180 | Pineapple, Mel, Blueberry Cow |
-| 6 Legends | 240 | Bessie, Mamu, Ronnie (with his milk) |
-| 7 Mythic | 320 | Mooni, ME (with Devin), Poppy |
+| 1 Starters | pick 1 free, 10 each after | Omar, Sophie, Pep |
+| 2 Squishlings | 15 | Lazy Harp Seal, Butt Nugget, Grandpa Herbie |
+| 3 Sprouts | 75 | Pip, Cheryl, Prissy |
+| 4 Snugglers | 110 | Harmony, Connor, Carrie |
+| 5 Champions | 155 | Pineapple, Mel, Blueberry Cow |
+| 6 Legends | 210 | Bessie, Mamu, Ronnie (with his milk) |
+| 7 Mythic | 285 | Mooni, ME (with Devin), Poppy |
+
+These prices include the permanent holiday cut (5 off Tier 1, 10 off Tier 2,
+15 off Tier 3, and so on), which starts at midnight Eastern on 8 December 2026
+(`LAUNCH` in `game.js`). Before then the old prices apply.
 
 Mallows only come from catching them during a run (`MALLOW_RATE`). A good
 one-minute run catches three to five.
 
-Treasure chests are rare (`CHEST_RATE`, about one run in thirty-five, at most
-one a run, never in the first 20 seconds, and none for 15 runs after one falls,
-`CHEST_GAP`). Catch one and it opens after the run and
-unlocks a random buddy from a tier you can already buy from. If there is
-nobody left to win, it holds 60 mallows.
+Treasure chests (presents during the Snowy Village) are rare, at most one a run
+and never in the first 20 seconds. From the update on, the gap before the next
+one grows each time you catch one: a new player waits 1 run, then 10 runs after
+the first, 50 after the second, and 100 after every one after that
+(`CHEST_STEPS`). Once the gap is over a chest drops in about one run in seven.
+A chest unlocks a random buddy you could buy right now, or holds 60 mallows if
+there is nobody left.
 
 Mallows, unlocks, bests and badges are stored on the device. Bumping
 `SAVE_VERSION` in `game.js` resets every player's progress once.
@@ -90,6 +96,19 @@ Pairs that share a tile (double tap to swap) are listed in `SWAP_PAIRS`.
 buddies, a sale and a theme. Event buddies are free while the event runs and
 disappear afterwards. Thanksgiving 2026 runs until the end of 3 December (US
 Pacific): Harvest the turkey, an autumn theme and 30% off every unlock.
+
+Snowy Village runs from midnight Eastern on 8 December to midnight Eastern on
+2 January, with the `winter` theme: a pastel twilight sky with northern lights,
+snow, fairy lights, and a gingerbread village with snowmen and peppermints.
+Mallows fall as cups of cocoa, a sprinkle cloud replaces the rain, Herbie drives
+a sleigh (and leaves you in a whiteout), the storm is a blizzard, and treasure
+chests are presents. Every buddy is 30% off. Santa Omar is free while it runs;
+Candy Cane Cow (40) and Peppermint Reindeer (60) are bought (`prices` on the
+event) and kept afterwards under "Limited editions".
+
+To try an event early, open the game on localhost with `?event=<id>`, for
+example `http://localhost:8913/?event=christmas2026`. This only works on
+localhost.
 
 `TEASER` hints at the next event with small touches only: a note on the title
 screen, a few snowflakes, a wrapped present in the picker, the odd mallow in a
