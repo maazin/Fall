@@ -52,7 +52,8 @@
     // limited time, Snowy Village: Santa Omar is free, the other two are bought and kept
     { name: 'Santa Omar', src: 'assets/buddies/santa-omar.webp' },
     { name: 'Candy Cane Cow', src: 'assets/buddies/candy-cane-cow.webp' },
-    { name: 'Peppermint Reindeer', src: 'assets/buddies/peppermint-reindeer.webp' }
+    { name: 'Peppermint Reindeer', src: 'assets/buddies/peppermint-reindeer.webp' },
+    { name: 'Hannibal', src: 'assets/buddies/hannibal.webp' }
   ];
 
   /* ---------------- buddy perks ----------------
@@ -167,6 +168,10 @@
     'Candy Cane Cow': { t:'Sweet Pull',     d:'A little magnetic, and more stars',
                         pull:1, magnetBoost:1.4, starLuck:1.5,
                         long:'Striped like a candy cane and just as sticky: friends drift toward her a little all the time, magnets pull harder, and stars fall half as often again. Only around for the holidays, but once you buy her she is yours to keep.' },
+
+    'Hannibal':       { t:'Cheek Pouches',  d:'Every 3rd mallow counts twice',
+                        cheeks:3,
+                        long:'Hanni the hamster stuffs his cheeks with everything he finds. Every third mallow he catches in a run is tucked away as two, so he saves up faster than anybody else in his tier.' },
 
     'Peppermint Reindeer': { t:'Sleigh Team', d:'Quick hooves, never blinded by the sleigh',
                         speed:1.25, snap:1.3, busProof:1,
@@ -296,7 +301,7 @@
   /* You start by choosing one of three starters, and everybody else is locked. */
   const TIERS = [
     { name: 'Starters',    price: 15,   buddies: ['Omar', 'Sophie', 'Pep'] },
-    { name: 'Squishlings', price: 25,   buddies: ['Lazy Harp Seal', 'Butt Nugget', 'Grandpa Herbie'] },
+    { name: 'Squishlings', price: 25,   buddies: ['Lazy Harp Seal', 'Butt Nugget', 'Grandpa Herbie', 'Hannibal'] },
     { name: 'Sprouts',     price: 90,   buddies: ['Pip', 'Cheryl', 'Prissy'] },
     { name: 'Snugglers',   price: 130,  buddies: ['Harmony', 'Connor', 'Carrie'] },
     { name: 'Champions',   price: 180,  buddies: ['Pineapple', 'Mel', 'Blueberry Cow'] },
@@ -566,6 +571,7 @@
   let leanVel = 0, bobT = 0;
   let runCaught = {};
   let runMallows = 0;           // mallows caught in the sky this run
+  let cheekCount = 0;           // mallow catches this run, for Hanni's pouches
   let bestCombo = 0, bossCleared = false, mimicsCaught = 0, purseUses = 0;
   let bossEl = null, bossState = 'none', bossT = 0, bossX = 0, bossDir = 1, bossShots = 0, bossHurt = false;
   const BOSS_AT = 44, BOSS_SHOTS = 8;
@@ -2092,7 +2098,7 @@
     waveIdx = 0; paused = false; trailT = 0; mercyT = 0; dragId = -1;
     comboT = 0; bestCombo = 0; bossCleared = false; mimicsCaught = 0; purseUses = 0;
     pw.magnet = 0; pw.slow = 0; pw.x2 = 0; pw.blaster = 0;
-    runCaught = {}; runMallows = 0; runChest = false;
+    runCaught = {}; runMallows = 0; cheekCount = 0; runChest = false;
     let chestWait = 0;
     try{
       const w = localStorage.getItem('squishChestWait');
@@ -2835,7 +2841,14 @@
     if(f.kind === 'mallow'){
       runMallows++;
       ripple(cx, cy, f.size * 1.3, 'rgba(255,201,225,.95)');
-      floatText('+1 mallow', cx, cy, 'close');
+      // Hanni's cheek pouches: every third mallow of the run is stuffed in as two
+      cheekCount++;
+      if(perk.cheeks && cheekCount % perk.cheeks === 0){
+        runMallows++;
+        floatText('+2 mallows', cx, cy, 'close');
+      } else {
+        floatText('+1 mallow', cx, cy, 'close');
+      }
       burst(cx, cy, ['#FFC9E1','#FF9EC7','#FFF3F8','#FFF'], 16, 'spark');
       sfx.star(cx); buzz(HAPTIC.gift);
       return;

@@ -54,7 +54,7 @@ tier below.
 | Tier | Price | Buddies |
 | --- | --- | --- |
 | 1 Starters | pick 1 free, 10 each after | Omar, Sophie, Pep |
-| 2 Squishlings | 15 | Lazy Harp Seal, Butt Nugget, Grandpa Herbie |
+| 2 Squishlings | 15 | Lazy Harp Seal, Butt Nugget, Grandpa Herbie, Hannibal |
 | 3 Sprouts | 75 | Pip, Cheryl, Prissy |
 | 4 Snugglers | 100 | Harmony, Connor, Carrie |
 | 5 Champions | 135 | Pineapple, Mel, Blueberry Cow |

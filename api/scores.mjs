@@ -81,7 +81,8 @@ const ROSTER = [
   'grandpa-herbie', 'sophie', 'carrie', 'butt-nugget', 'pip', 'pep',
   'ronnie-s-milk', 'poppy', 'prissy', 'harmony',
   'harvest',  // limited time (Thanksgiving 2026); his bests stay on the board after he goes
-  'santa-omar', 'candy-cane-cow', 'peppermint-reindeer'  // limited time (Snowy Village 2026)
+  'santa-omar', 'candy-cane-cow', 'peppermint-reindeer',  // limited time (Snowy Village 2026)
+  'hannibal'
 ];
 
 function slugify(name) {
