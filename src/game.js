@@ -80,9 +80,9 @@
                         grace:20,
                         long:'Every round opens with 20 seconds of sunshine: no rain, no lightning and no bus until then, so you get a free run at building a streak before the weather can touch you. Connor only pushes the storm back; she is the only buddy who keeps the sky completely clear.' },
 
-    'Blueberry Cow':  { t:'Jelly Pull',     d:'Always a little magnetic',
-                        pull:1, magnetBoost:1.7,
-                        long:'Friends near you drift toward you all round long without any bubble, and magnet bubbles last 70% longer and pull 35% harder in your hands.' },
+    'Blueberry Cow':  { t:'Centre Stage',   d:'Dead-centre catches pay 2 extra',
+                        centre:2,
+                        long:'She has the same eye for the spotlight as Prissy. Catch a friend or a star right in the middle of her, rather than on the edge of her reach, and it pays 2 extra on top of everything else, with a little fan of sparkle to show it. Sloppy catches still count; they just do not get the bonus.' },
 
     'Bessie':         { t:'Storm Eater',    d:'Eats lightning for 2 points',
                         boltImmune:1, boltPay:2,

@@ -98,7 +98,7 @@ disappear afterwards. Thanksgiving 2026 runs until the end of 3 December (US
 Pacific): Harvest the turkey, an autumn theme and 30% off every unlock.
 
 Snowy Village runs from 11:50 pm Eastern on 7 December to midnight Eastern on
-2 January, with the `winter` theme: a pastel twilight sky with northern lights,
+2 January, with the `winter` theme: a bright pastel winter sky with soft northern lights,
 snow, fairy lights, and a gingerbread village with snowmen and peppermints.
 Mallows fall as cups of cocoa, a sprinkle cloud replaces the rain, Herbie drives
 a sleigh (and leaves you in a whiteout), the storm is a blizzard, and treasure

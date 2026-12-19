@@ -1083,16 +1083,16 @@ h2{
 /* ---------------- winter village ---------------- */
 /* pastel twilight with northern lights, a gingerbread village under icing, a blizzard for the storm */
 #app.theme-winter{
-  --sky-top:#6E73C9;
-  --sky-mid:#BDB1EE;
-  --sky-low:#FFDCEB;
+  --sky-top:#8ED2FF;
+  --sky-mid:#CFEBFF;
+  --sky-low:#FFE6F2;
 }
 #app.theme-winter #sun{
   width:150px;height:150px;top:-36px;right:-26px;
-  background:radial-gradient(circle at 38% 36%,#FFFEF6,#EDE8FF);
-  box-shadow:0 0 0 22px rgba(255,255,255,.14),0 0 0 48px rgba(255,255,255,.07);
+  background:radial-gradient(circle at 40% 40%,#FFFDF0,#FFE7A6);
+  box-shadow:0 0 0 22px rgba(255,231,166,.22),0 0 0 48px rgba(255,231,166,.11);
 }
-#app.theme-winter .cloud{opacity:.55}
+#app.theme-winter .cloud{opacity:.85}
 #app.theme-winter #hills{background:
   radial-gradient(60% 100% at 22% 100%, #F4EDFD 0 99%, transparent 100%),
   radial-gradient(58% 92% at 78% 100%, #E9E0FA 0 99%, transparent 100%)}
@@ -1111,14 +1111,14 @@ h2{
 #aurora{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
 #aurora .ribbon{
   position:absolute;left:-30%;width:160%;height:70px;border-radius:50%;
-  filter:blur(12px);opacity:.6;mix-blend-mode:screen;
+  filter:blur(14px);opacity:.32;
   animation:auroraDrift 18s ease-in-out infinite alternate;
 }
 #aurora .r1{top:8%;background:linear-gradient(90deg,transparent,#8FFFD0 30%,#9CC8FF 55%,transparent 80%);transform:rotate(-6deg)}
 #aurora .r2{top:18%;height:54px;background:linear-gradient(90deg,transparent 10%,#FFB3E1 40%,#C9A7FF 65%,transparent);transform:rotate(4deg);animation-duration:24s;animation-delay:-8s}
 #aurora .r3{top:3%;height:40px;background:linear-gradient(90deg,transparent 30%,#B8FFE4 55%,transparent 85%);opacity:.35;animation-duration:30s;animation-delay:-15s}
 @keyframes auroraDrift{from{translate:-8% 0;scale:1 1}to{translate:8% 10px;scale:1.05 1.3}}
-#aurora .twinkle{position:absolute;border-radius:50%;background:#FFFBEA;animation:twinkle 3s ease-in-out infinite}
+#aurora .twinkle{display:none;position:absolute;border-radius:50%;background:#FFFBEA;animation:twinkle 3s ease-in-out infinite}
 #app.theme-winter .village{position:absolute;bottom:calc(max(11vh, 64px) - 6px);transform:translateX(-50%)}
 #app.theme-winter .village svg{display:block;width:100%;height:auto}
 #app.theme-winter .village.house{width:clamp(52px,8vw,78px)}
