@@ -15,6 +15,7 @@ manifest.webmanifest    home-screen install
 src/game.js             the game
 src/styles.css          styles
 assets/buddies/         one .webp per character
+assets/voices/          one short .wav per voiced character
 assets/weather/         rain, lightning, storm and bus sprites
 api/scores.mjs          GET/POST scoreboard
 api/reset.mjs           admin reset of the current board
@@ -87,6 +88,9 @@ Mallows, unlocks, bests and badges are stored on the device. Bumping
 3. Add its slug to `ROSTER` in `api/scores.mjs` and to `BUDDIES` in `sw.js`,
    then bump `VERSION` in `sw.js`.
 4. Give it a perk in `PERKS` and a place in `TIERS`.
+5. Optional voice: add a short mono `.wav` with the same slug to
+   `assets/voices/`, the name to `VOICED` in `game.js` and the slug to `VOICES`
+   in `sw.js`. It plays when that buddy catches a friend or a power-up.
 
 Pairs that share a tile (double tap to swap) are listed in `SWAP_PAIRS`.
 

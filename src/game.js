@@ -750,8 +750,8 @@
     return ac;
   }
 
-  /* a small, bright room. Generated rather than fetched so the game stays a
-     folder of text files with no binary audio to download. */
+  /* a small, bright room, generated rather than fetched. The only recorded
+     sounds in the game are the buddies' voices, see speak(). */
   function makeImpulse(seconds, decay, bright){
     const n = (ac.sampleRate * seconds) | 0;
     const buf = ac.createBuffer(2, n, ac.sampleRate);
@@ -1109,6 +1109,51 @@
       thump(0.38, 65, 0.7, 0.12);
     }
   };
+
+  /* ---------------- voices ---------------- */
+  /* Voice actor recordings, one short sound each. The buddy you are playing
+     says theirs when they catch a friend or a power-up. To add another, drop
+     a .wav named like the buddy's picture in assets/voices, list the buddy
+     here, and add the file to VOICES in sw.js. */
+  const VOICED = ['Blueberry Cow', 'Ronnie', 'Connor', 'ME', 'Grandpa Herbie',
+                  'Sophie', 'Butt Nugget', 'Poppy', 'Hannibal'];
+  const VOICE_VOL = 0.85;
+  const voiceBufs = {};        // by CHARS index: 'loading', or the decoded sound
+  let voiceSrc = null;         // whoever is speaking right now
+
+  function loadVoice(i){
+    if(voiceBufs[i] || VOICED.indexOf(CHARS[i].name) < 0) return;
+    const a = audio(); if(!a) return;
+    voiceBufs[i] = 'loading';
+    const fail = function(){ delete voiceBufs[i]; };   // tried again next run
+    fetch(CHARS[i].src.replace('/buddies/', '/voices/').replace('.webp', '.wav'))
+      .then(function(r){ if(!r.ok) throw new Error('voice ' + r.status); return r.arrayBuffer(); })
+      .then(function(raw){ a.decodeAudioData(raw, function(buf){ voiceBufs[i] = buf; }, fail); })
+      .catch(fail);
+  }
+
+  /* One at a time: a catch while the buddy is still speaking is left to the
+     ordinary catch sound, so a fast streak never piles voices on each other. */
+  function speak(x){
+    const buf = voiceBufs[picked];
+    if(!buf || buf === 'loading' || muted || voiceSrc) return;
+    const a = audio(); if(!a || a.state !== 'running') return;
+    const src = a.createBufferSource(), g = a.createGain();
+    src.buffer = buf;
+    g.gain.value = VOICE_VOL;
+    src.connect(g);
+    if(a.createStereoPanner){
+      const p = a.createStereoPanner(); p.pan.value = panFor(x) * 0.5;
+      g.connect(p); p.connect(sfxBus);
+    } else g.connect(sfxBus);
+    voiceSrc = src;
+    src.onended = function(){ if(voiceSrc === src) voiceSrc = null; };
+    src.start();
+    duck(0.55, buf.duration);
+  }
+  function hushVoice(){
+    if(voiceSrc){ try{ voiceSrc.stop(); }catch(e){} voiceSrc = null; }
+  }
 
   /* ---------------- music ---------------- */
   /* A small procedural band rather than one arpeggio. */
@@ -2046,7 +2091,7 @@
     muted = !muted;
     try{ localStorage.setItem('squishMuted', muted ? '1' : '0'); }catch(e){}
     this.innerHTML = icon(muted ? 'mute' : 'sound');
-    if(muted) stopMusic(); else if(running) startMusic();
+    if(muted){ stopMusic(); hushVoice(); } else if(running) startMusic();
     if(!muted) sfx.tap();
   });
 
@@ -2091,6 +2136,7 @@
     fallers = []; particles = [];
     shots = []; shotT = 0; cloudsPopped = 0;
     perk = perkOf(picked);
+    loadVoice(picked);
     maxHearts = diff().hearts + (perk.hearts || 0);
     shieldCap = perk.shieldMax || 1;
     shield = perk.shield ? 1 : 0;
@@ -2811,7 +2857,7 @@
       floatText((perk.mimicTaunt || 'teehee!') + ' +' + mpay, cx, cy, 'star');
       setScore();
       drawCombo();
-      sfx.mischief(cx);
+      sfx.mischief(cx); speak(cx);
       freeze(0.05);
       buzz(HAPTIC.mimic);
       player.classList.remove('squish'); void player.offsetWidth; player.classList.add('squish');
@@ -2879,7 +2925,7 @@
       }
       drawPowerUps();
       player.classList.remove('squish'); void player.offsetWidth; player.classList.add('squish');
-      sfx.shield(cx); buzz(HAPTIC.gift); freeze(0.05); shake(0.14);
+      sfx.shield(cx); speak(cx); buzz(HAPTIC.gift); freeze(0.05); shake(0.14);
       return;
     }
 
@@ -2992,7 +3038,7 @@
       score += fv;
       floatText(m > 1 ? '+' + fv + '  x' + m : '+' + fv, cx, cy);
       burst(cx, cy, ['#FF4F9A','#2FCBBD','#FFC53C','#8C6BFF','#FFF'], 16);
-      sfx.catch(combo, cx);
+      sfx.catch(combo, cx); speak(cx);
       if(f.ci >= 0) runCaught[f.ci] = (runCaught[f.ci] || 0) + 1;
     }
     setScore();

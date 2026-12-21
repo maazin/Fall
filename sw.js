@@ -1,6 +1,6 @@
 /* Offline support for Fall. */
 
-const VERSION = 'fall-v13';
+const VERSION = 'fall-v14';
 const CORE = VERSION + '-core';
 const RUNTIME = VERSION + '-runtime';
 
@@ -16,6 +16,12 @@ const BUDDIES = [
   'hannibal'
 ].map(function (n) { return 'assets/buddies/' + n + '.webp'; });
 
+// the buddies with a voice actor recording
+const VOICES = [
+  'blueberry-cow', 'ronnie', 'connor', 'me', 'grandpa-herbie', 'sophie',
+  'butt-nugget', 'poppy', 'hannibal'
+].map(function (n) { return 'assets/voices/' + n + '.wav'; });
+
 // the weather sprites carry their own colours, so each one is a whole file
 const WEATHER = ['rain', 'bolt', 'boss', 'bus', 'sprinkles', 'sleigh']
   .map(function (n) { return 'assets/weather/' + n + '.svg'; });
@@ -29,7 +35,7 @@ const PRECACHE = [
   'assets/icons/icon-180.png',
   'assets/icons/icon-192.png',
   'assets/icons/icon-512.png'
-].concat(BUDDIES, WEATHER);
+].concat(BUDDIES, WEATHER, VOICES);
 
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
