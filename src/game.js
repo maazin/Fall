@@ -83,7 +83,7 @@
 
     'Blueberry Cow':  { t:'Centre Stage',   d:'Dead-centre catches pay 2 extra',
                         centre:2,
-                        long:'She has the same eye for the spotlight as Prissy. Catch a friend or a star right in the middle of her, rather than on the edge of her reach, and it pays 2 extra on top of everything else, with a little fan of sparkle to show it. Sloppy catches still count; they just do not get the bonus.' },
+                        long:'Blueberry Cow loves the spotlight. Catch a friend or a star right in the middle of her, rather than on the edge of her reach, and it pays 2 extra on top of everything else, with a little fan of sparkle to show it. Sloppy catches still count; they just do not get the bonus.' },
 
     'Bessie':         { t:'Storm Eater',    d:'Eats lightning for 2 points',
                         boltImmune:1, boltPay:2,
@@ -149,9 +149,9 @@
                         top:30,
                         long:'Everybody else tops out at x4. Poppy is a pegasus, so her streak keeps flying higher: hold it to 30 catches and every catch pays x5. It is the highest multiplier in the game, but nothing about getting there is easier, so it only pays off if you can keep a streak alive through the storm.' },
 
-    'Prissy':         { t:'Centre Stage',   d:'Dead-centre catches pay 2 extra',
-                        centre:2,
-                        long:'A peacock likes to be looked at. Catch a friend or a star right in the middle of her, rather than on the edge of her reach, and it pays 2 extra on top of everything else, with a little fan of sparkle to show it. Sloppy catches still count; they just do not get the bonus.' },
+    'Prissy':         { t:'Magnetic Beauty', d:'Friends cannot help drifting her way',
+                        pull:1, magnetBoost:1.7,
+                        long:'Nobody can take their eyes off a peacock. Friends near her drift toward her all round long without any bubble, and magnet bubbles last 70% longer and pull 35% harder in her hands.' },
 
     'Harmony':        { t:'Owl Eyes',       d:'Sees where clouds will land',
                         shadows:1, busProof:1,
@@ -3046,7 +3046,7 @@
     pulseCombo();
   }
 
-  /* Prissy's bonus for a catch landed in the middle of her rather than on the
+  /* Blueberry Cow's bonus for a catch landed in the middle of her rather than on the
      edge of her reach. The catch loop marks the faller with how far off centre
      it was, as a fraction of the reach, just before it calls hit(). */
   function dashPay(){
