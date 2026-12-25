@@ -544,7 +544,16 @@
      still label themselves "60s" on the scores screen. */
   let mode = 'endless';
   let diffKey = 'normal';
-  function diff(){ return DIFFS[diffKey]; }
+
+  /* Easy hour: until EASY_UNTIL every difficulty plays gentler. A round
+     started inside the window stays easy to its end; after it, nothing
+     changes and the code can stay or go. Judged by the phone's clock. */
+  const EASY_UNTIL = Date.UTC(2026, 11, 25, 11, 15);    // 6:15 am Eastern, 25 December
+  const EASY = { hearts: 2, pace: 0.75, boltLater: 12, rain: 0.6 };
+  function easyNow(){ return Date.now() < EASY_UNTIL; }
+  let easyDiff = null;                                    // set at the start of an easy round
+
+  function diff(){ return easyDiff || DIFFS[diffKey]; }
   function isEndless(){ return mode === 'endless'; }
   try{
     if(DIFFS[localStorage.getItem('squishDiff')]) diffKey = localStorage.getItem('squishDiff');
@@ -1408,6 +1417,21 @@
     ruleText('#ruleMallow', 'Catch a cocoa');
   }
 
+  // the title screen says so while the easy hour is on, and tidies up after
+  function applyEasyHour(){
+    if(!easyNow()) return;
+    const note = document.createElement('p');
+    note.className = 'eventbanner easyhour';
+    let until = '';
+    try{ until = new Date(EASY_UNTIL).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }catch(e){}
+    note.textContent = 'Easy hour! Two extra hearts, gentler weather and fewer rain clouds' +
+      (until ? ' until ' + until : '') + '.';
+    const after = document.getElementById('eventBanner');
+    after.parentNode.insertBefore(note, after.nextSibling);
+    const t = setInterval(function(){ if(!easyNow()){ note.remove(); clearInterval(t); } }, 20000);
+  }
+  applyEasyHour();
+
   function applyEvent(){
     if(!EVENT) return;
     app.classList.add('theme-' + EVENT.theme);
@@ -2137,6 +2161,11 @@
     shots = []; shotT = 0; cloudsPopped = 0;
     perk = perkOf(picked);
     loadVoice(picked);
+    const base = DIFFS[diffKey];
+    easyDiff = easyNow() ? {
+      hearts: base.hearts + EASY.hearts, pace: base.pace * EASY.pace,
+      boltAt: base.boltAt + EASY.boltLater, heartPay: base.heartPay, label: base.label
+    } : null;
     maxHearts = diff().hearts + (perk.hearts || 0);
     shieldCap = perk.shieldMax || 1;
     shield = perk.shield ? 1 : 0;
@@ -2454,7 +2483,7 @@
     const starC = 0.07 * (perk.starLuck || 1);
     const boltC = elapsed > Math.max(boltAt(), perk.grace || 0) ? 0.03 + 0.11 * stormRamp() : 0;
     const calm = perk.grace ? Math.max(5, perk.grace) : 5;
-    const rainC = (elapsed > calm ? 0.055 + 0.18 * d : 0) * (perk.rain || 1);
+    const rainC = (elapsed > calm ? 0.055 + 0.18 * d : 0) * (perk.rain || 1) * (easyDiff ? EASY.rain : 1);
 
     // power-ups start showing up once the round has warmed up
     // rate stays roughly where it was. The fix for power-ups drowning out

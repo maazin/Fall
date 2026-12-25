@@ -1158,6 +1158,8 @@ h2{
   background:radial-gradient(ellipse var(--brx,180px) var(--bry,330px) at var(--bx,50%) var(--by,82%),
     rgba(250,247,255,0) 0%, rgba(250,247,255,.2) 33%, rgba(246,242,255,.74) 60%, rgba(246,242,255,.95) 80%, #F6F2FF 100%);
 }
+.eventbanner.easyhour{margin-top:8px;background:linear-gradient(135deg,#E3FFF2,#E6F4FF);color:#23795F}
+#app.theme-winter .eventbanner.easyhour{background:linear-gradient(135deg,#E3FFF2,#E6F4FF);color:#23795F}
 #app.theme-winter .eventbanner{background:linear-gradient(135deg,#F1E9FF,#FFE1EF);color:#6A4A9C;box-shadow:0 4px 0 rgba(106,74,156,.15)}
 #app.theme-winter .tierhead.event b{color:#8A5CC8}
 #app.night #snowfall{opacity:.6}
