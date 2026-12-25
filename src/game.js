@@ -552,6 +552,12 @@
   const EASY = { hearts: 2, pace: 0.75, boltLater: 12, rain: 0.6 };
   function easyNow(){ return Date.now() < EASY_UNTIL; }
   let easyDiff = null;                                    // set at the start of an easy round
+  /* and points are doubled, for a round started inside the window, until
+     that round's score reaches DOUBLE_CAP. The pop-ups and the results screen
+     show the doubled numbers. */
+  const DOUBLE_CAP = 1000;
+  let scoreX = 1;
+  function dbl(){ return (scoreX > 1 && score < DOUBLE_CAP) ? scoreX : 1; }
 
   function diff(){ return easyDiff || DIFFS[diffKey]; }
   function isEndless(){ return mode === 'endless'; }
@@ -1424,7 +1430,7 @@
     note.className = 'eventbanner easyhour';
     let until = '';
     try{ until = new Date(EASY_UNTIL).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }catch(e){}
-    note.textContent = 'Easy hour! Two extra hearts, gentler weather and fewer rain clouds' +
+    note.textContent = 'Easy hour! Double points up to 1000, two extra hearts, gentler weather and fewer rain clouds' +
       (until ? ' until ' + until : '') + '.';
     const after = document.getElementById('eventBanner');
     after.parentNode.insertBefore(note, after.nextSibling);
@@ -2162,6 +2168,7 @@
     perk = perkOf(picked);
     loadVoice(picked);
     const base = DIFFS[diffKey];
+    scoreX = easyNow() ? 2 : 1;
     easyDiff = easyNow() ? {
       hearts: base.hearts + EASY.hearts, pace: base.pace * EASY.pace,
       boltAt: base.boltAt + EASY.boltLater, heartPay: base.heartPay, label: base.label
@@ -2316,6 +2323,7 @@
       fallers.splice(i, 1);
     }
 
+    gained *= dbl();
     score += gained;
     setScore();
     purseUses++;
@@ -2733,9 +2741,10 @@
         bossEl.classList.remove('charging');
         if(!bossHurt){
           bossCleared = true;
-          score += 15;
+          const won = 15 * dbl();
+          score += won;
           setScore();
-          floatText('storm survived! +15', W/2, H*0.34, 'star');
+          floatText('storm survived! +' + won, W/2, H*0.34, 'star');
           shake(0.5); freeze(0.10);
           waveEl.textContent = 'Storm survived! +15';
           sfx.star(W / 2); buzz(HAPTIC.bossWin);
@@ -2881,7 +2890,7 @@
       burst(cx, cy, ['#FF8CE6','#C9A6FF','#9BE8FF','#FFF','#FFE28C'], 26);
 
       // only the twins see these, and for both of them they are pure upside
-      const mpay = perk.mimicPay || 3;
+      const mpay = (perk.mimicPay || 3) * dbl();
       score += mpay; combo++; comboT = comboWindow();
       floatText((perk.mimicTaunt || 'teehee!') + ' +' + mpay, cx, cy, 'star');
       setScore();
@@ -2978,7 +2987,7 @@
 
     if(f.kind === 'bolt' && perk.boltImmune){
       // immunity alone scored nothing, so eating lightning is income for her
-      const eaten = perk.boltPay || 0;
+      const eaten = (perk.boltPay || 0) * dbl();
       score += eaten;
       if(eaten){ combo++; comboT = comboWindow(); setScore(); drawCombo(); }
       ripple(cx, cy, f.size * 1.6, 'rgba(255,216,77,.95)');
@@ -3052,7 +3061,7 @@
     const m = tier * (pwActive('x2') ? 2 : 1);
 
     if(f.kind === 'star'){
-      const sv = (perk.star || 5) * m + centrePay(f) + dashPay();
+      const sv = ((perk.star || 5) * m + centrePay(f) + dashPay()) * dbl();
       score += sv;
       floatText('+' + sv, cx, cy, 'star');
       burst(cx, cy, ['#FFC53C','#FFE9A8','#FFF','#FF4F9A'], 26, 'spark');
@@ -3063,7 +3072,7 @@
       // a friend rescued off the ground out of Cheryl's web is worth extra
       const webSave = (f.webbed && perk.webTime) ? 1 : 0;
       const mateBonus = (perk.pairPay && f.ci === swapPartner(picked)) ? perk.pairPay : 0;
-      const fv = m + (perk.friendBonus || 0) + webSave + mateBonus + centrePay(f) + dashPay();
+      const fv = (m + (perk.friendBonus || 0) + webSave + mateBonus + centrePay(f) + dashPay()) * dbl();
       score += fv;
       floatText(m > 1 ? '+' + fv + '  x' + m : '+' + fv, cx, cy);
       burst(cx, cy, ['#FF4F9A','#2FCBBD','#FFC53C','#8C6BFF','#FFF'], 16);
@@ -3123,7 +3132,7 @@
   function popCloud(f, idx){
     f.dead = true;
     const cx = f.x, cy = f.y;
-    const pay = POP_PAY[f.kind] || 2;
+    const pay = (POP_PAY[f.kind] || 2) * dbl();
     // flat pay, like a friend: a bubble should not compound with x2 and the
     // streak, or one lucky blaster during a x4 run would outscore the round
     score += pay;
@@ -3182,7 +3191,7 @@
         const ex = (b.x - bossX) / (bs * 0.46);
         const ey = (b.y - (bossTopY() + bs * 0.38)) / (bs * 0.26);
         if(ex * ex + ey * ey < 1){
-          score += 1;
+          score += dbl();
           setScore();
           burst(b.x, b.y, ['#FFB6E8','#FF4FC3','#FFF'], 9);
           bossEl.classList.remove('hurt'); void bossEl.offsetWidth; bossEl.classList.add('hurt');
@@ -3446,9 +3455,10 @@
         const nr = rr * 1.6;
         if(ddx*ddx + ddy*ddy < nr*nr && ddx*ddx + ddy*ddy >= rr*rr && f.y > pcy - ps){
           f.near = true;
-          score += (perk.nearBonus || 1);
+          const nb = (perk.nearBonus || 1) * dbl();
+          score += nb;
           setScore();
-          floatText('close! +' + (perk.nearBonus || 1), f.x + wob, f.y, 'close');
+          floatText('close! +' + nb, f.x + wob, f.y, 'close');
           sfx.whoosh(f.x + wob);
         }
       }
@@ -3636,12 +3646,13 @@
     // ---- payday: what you kept, and how little you started with ----
     const fullRound = !isEndless() && timeLeft <= 0.05;   // clock ran out, not quit
     const base = score;
+    const endX = dbl();     // decided once, before the bonuses move the score
     // only pay for hearts you carried to the end of a real round, otherwise
     // quitting on turn one would be the best-paying move in the game
-    const heartPay = diff().heartPay || 12;
+    const heartPay = (diff().heartPay || 12) * endX;
     const heartBonus = fullRound ? hearts * heartPay : 0;
     // hoarding shields is Mel's whole identity, so it should pay
-    const shieldBonus = (fullRound && perk.shieldMax > 1) ? shield * 12 : 0;
+    const shieldBonus = (fullRound && perk.shieldMax > 1) ? shield * 12 * endX : 0;
     // fewer starting hearts means a braver run, so it pays more
     // base this on the difficulty's heart count, not maxHearts: otherwise a perk
     // that grants an extra heart silently zeroes out its owner's bonus
@@ -3660,9 +3671,9 @@
     const caughtSub = [];
     if(purseUses) caughtSub.push(purseUses + ' purse' + (purseUses === 1 ? '' : 's') + ' popped');
     if(cloudsPopped) caughtSub.push(cloudsPopped + ' cloud' + (cloudsPopped === 1 ? '' : 's') + ' blasted');
-    tallyRow('Caught', caughtSub.join(', '), base);
+    tallyRow('Caught', caughtSub.join(', ') + (scoreX > 1 ? ' (double points to ' + DOUBLE_CAP + ')' : ''), base);
     if(heartBonus) tallyRow('Hearts saved', hearts + ' left at ' + heartPay + ' each', '+' + heartBonus, 'bonus');
-    if(shieldBonus) tallyRow('Shields kept', shield + ' unspent at 12 each', '+' + shieldBonus, 'bonus');
+    if(shieldBonus) tallyRow('Shields kept', shield + ' unspent at ' + 12 * endX + ' each', '+' + shieldBonus, 'bonus');
     if(braveBonus) tallyRow('Brave start', 'on ' + diff().label + ', +' + Math.round(braveRate * 100) + '%', '+' + braveBonus, 'bonus');
 
     // fold this run into the squad book
