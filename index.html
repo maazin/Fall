@@ -81,7 +81,6 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
     <button class="icon-btn" id="muteBtn" title="Sound on/off" aria-label="Sound on or off" data-icon="sound"></button>
   </div>
 
-  <div id="blast" aria-hidden="true"></div>
   <div id="wave" aria-hidden="true"></div>
 
   <div id="pause" class="hidden">
@@ -148,6 +147,7 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
         <div class="rule"><span class="chip" data-icon="star"></span><span>Grab a star<small>+5 points</small></span></div>
         <div class="rule"><span class="chip" id="ruleMallow"></span><span>Catch a mallow<small>spend them to unlock buddies</small></span></div>
         <div class="rule"><span class="chip" id="ruleChest"></span><span>Catch a treasure chest<small>very rare: unlocks a buddy</small></span></div>
+        <div class="rule"><span class="chip" id="ruleLucky"></span><span>Keep playing<small>a lucky chest of mallows every ten games or so</small></span></div>
         <div class="rule"><span class="chip" data-icon="rain"></span><span>Dodge grumpy rain<small>−1 heart</small></span></div>
         <div class="rule"><span class="chip" data-icon="cloudbolt"></span><span>Watch for lightning<small>−1 heart, fast!</small></span></div>
         <div class="rule"><span class="chip" data-icon="bus"></span><span>Dodge Herbie’s bus<small>blinds you, then your heart falls back</small></span></div>
@@ -228,6 +228,16 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
         </label>
         <ol class="board" id="globalList"></ol>
         <p class="netnote" id="globalNote"></p>
+        <button type="button" class="linkbtn" id="codeToggle">Player code</button>
+        <div class="nameask codebox hidden" id="codeBox">
+          <p>Your player code</p>
+          <code id="myCode"></code>
+          <p>Playing on another device? Type your name and the code from there.</p>
+          <input id="codeName" type="text" maxlength="14" placeholder="your name" autocomplete="off" spellcheck="false">
+          <input id="codeInput" type="text" maxlength="60" placeholder="player code" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <button type="button" id="codeUse">Use this code</button>
+          <p class="netnote" id="codeNote"></p>
+        </div>
       </div>
 
       <div class="btn-row"><button class="btn" id="boardBackBtn">Back</button></div>

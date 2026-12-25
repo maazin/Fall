@@ -94,6 +94,14 @@ Mallows, unlocks, bests and badges are stored on the device. Bumping
 
 Pairs that share a tile (double tap to swap) are listed in `SWAP_PAIRS`.
 
+### Lucky chests and gifts
+
+Every 8 to 12 games that last at least 10 seconds, a lucky chest gives
+mallows: 10 nine times in ten, then 20, 30, 40, 50 and 100, each rarer than
+the last (`LUCKY_ODDS` in `game.js`). `XMAS_GIFT` gives 250 mallows once to
+anyone who opens the game on Christmas Day 2026, Eastern time. Both are kept
+in the sealed save.
+
 ### Events
 
 `EVENTS` in `game.js` holds limited-time events with a start, an end, free
@@ -136,6 +144,23 @@ its month in `SEASON_EXTENDED` in `api/_board.mjs`: December 2026 runs until
 midnight Eastern at the start of 15 January 2027. To reset it early, bump
 `BOARD_RESET` in `api/_board.mjs` and deploy, or call `POST /api/reset` with
 the admin token. `ROSTER` in `api/scores.mjs` must match `CHARS` in `game.js`.
+
+### Cheating
+
+- **Round tickets.** Each round asks `/api/scores` for a ticket as it starts:
+  the start time and a random id, signed on the server (with `SCORE_SECRET`
+  if set, otherwise the Redis token). A score is only accepted with a genuine
+  ticket that has not been used before and is old enough for that score
+  (`MAX_PER_SEC` and `HEAD_START`). A round started offline cannot be posted.
+- **Names.** Every device makes a random player key. The first key to post a
+  name owns it, ignoring upper and lower case; only a fingerprint of the key is
+  stored, under `fall:own:<name>`, and it does not expire with the season. The
+  key is shown as a player code under Scores, Everyone, for playing as
+  yourself on another device.
+- **Saves.** Mallows and unlocked buddies are saved with a checksum seal.
+  Editing them by hand puts back what the game last saved. This stops the
+  casual cheat only; the game runs in the browser, so it cannot be airtight,
+  and the board does not depend on it.
 
 ## Offline
 

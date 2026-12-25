@@ -4,7 +4,7 @@
   /* ---------------- save version ---------------- */
   /* Bumping SAVE_VERSION starts every phone over: squad book, badges, bests, saved runs */
   const SAVE_VERSION = '2';
-  const KEEP_KEYS = ['squishMuted', 'squishNoFlash', 'squishDiff', 'squishPlayer', 'squishSave'];
+  const KEEP_KEYS = ['squishMuted', 'squishNoFlash', 'squishDiff', 'squishPlayer', 'squishSave', 'squishKey'];
   try{
     if(localStorage.getItem('squishSave') !== SAVE_VERSION){
       const doomed = [];
@@ -343,6 +343,7 @@
     return now === p ? String(p) : '<s>' + p + '</s> <em>' + now + '</em>';
   }
 
+  checkSeal();
   let mallows = Math.max(0, parseInt(loadJSON('squishMallows', 0), 10) || 0);
   let unlocked = loadJSON('squishUnlocked', {});
   if(!unlocked || typeof unlocked !== 'object') unlocked = {};
@@ -435,6 +436,22 @@
       '<path d="M45 74c2.5 3 7.5 3 10 0" stroke="#4B2A55" stroke-width="3.2" fill="none" stroke-linecap="round"/>';
   }
 
+  /* The lucky chest: the same chest in mint and gold with a marshmallow for a
+     lock, so it never gets mistaken for a treasure chest. */
+  function luckyArt(lidClass){
+    return '<g class="' + (lidClass || '') + '">' +
+        '<path d="M16 47V39Q16 22 50 22Q84 22 84 39V47Z" fill="#8FEBDD" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>' +
+        '<rect x="27" y="23" width="8" height="24" fill="#FFD84D"/><rect x="65" y="23" width="8" height="24" fill="#FFD84D"/>' +
+      '</g>' +
+      '<rect x="16" y="45" width="68" height="40" rx="8" fill="#2FCBBD" stroke="#fff" stroke-width="5"/>' +
+      '<rect x="27" y="47" width="8" height="36" fill="#FFD84D"/><rect x="65" y="47" width="8" height="36" fill="#FFD84D"/>' +
+      '<rect x="40" y="38" width="20" height="18" rx="7" fill="#FFF3F8" stroke="#fff" stroke-width="3"/>' +
+      '<ellipse cx="50" cy="41" rx="7" ry="2" fill="#FFC9E1"/>' +
+      '<circle cx="42" cy="68" r="3.2" fill="#1E6F68"/><circle cx="58" cy="68" r="3.2" fill="#1E6F68"/>' +
+      '<path d="M45 74c2.5 3 7.5 3 10 0" stroke="#1E6F68" stroke-width="3.2" fill="none" stroke-linecap="round"/>' +
+      '<ellipse cx="36" cy="73" rx="3.6" ry="2.2" fill="#FF9EC7" opacity=".8"/><ellipse cx="64" cy="73" rx="3.6" ry="2.2" fill="#FF9EC7" opacity=".8"/>';
+  }
+
   /* Small icons drawn in the same style as the sprites, used wherever the UI
      needs a symbol: buttons, the rules, badges, locks. */
   const STAR_PATH = 'M50 6l12.6 25.6 28.3 4.1-20.5 20 4.9 28.2L50 70.6 24.7 83.9l4.9-28.2-20.5-20 28.3-4.1z';
@@ -521,6 +538,34 @@
   const starsEl = document.getElementById('stars');
   const blindEl = document.getElementById('blind');
   let blindOn = false, lastBlindX = -999;
+  /* The overlay used to be a full-screen CSS gradient whose centre moved with
+     you, so every step repainted the whole screen at full resolution. It is
+     a soft gradient, so it is drawn at a quarter of the size on its own
+     canvas and stretched to fit: the same picture for a sixteenth of the work. */
+  const BLIND_RES = 0.25;
+  const blindCv = document.createElement('canvas');
+  blindCv.className = 'blindcv';
+  blindEl.appendChild(blindCv);
+  const blindCtx = blindCv.getContext('2d');
+  let blindRX = 180, blindRY = 330, blindX = 0, blindY = 0;
+  function drawBlind(){
+    const w = Math.max(1, Math.ceil(W * BLIND_RES)), h = Math.max(1, Math.ceil(H * BLIND_RES));
+    if(blindCv.width !== w || blindCv.height !== h){ blindCv.width = w; blindCv.height = h; }
+    const c = blindCtx;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, w, h);
+    // an ellipse is a circle of radius RY squashed sideways to RX
+    c.setTransform(BLIND_RES * blindRX / blindRY, 0, 0, BLIND_RES, blindX * BLIND_RES, blindY * BLIND_RES);
+    const g = c.createRadialGradient(0, 0, 0, 0, 0, blindRY);
+    const stops = WINTER
+      ? [[0, 'rgba(250,247,255,0)'], [.33, 'rgba(250,247,255,.2)'], [.6, 'rgba(246,242,255,.74)'], [.8, 'rgba(246,242,255,.95)'], [1, '#F6F2FF']]
+      : [[0, 'rgba(4,6,18,0)'], [.33, 'rgba(4,6,18,.14)'], [.6, 'rgba(4,6,18,.62)'], [.8, 'rgba(4,6,18,.89)'], [1, 'rgba(4,6,18,.94)']];
+    stops.forEach(function(s){ g.addColorStop(s[0], s[1]); });
+    c.fillStyle = g;
+    // big enough to cover the screen from wherever the pocket is
+    const span = (W + H) * 2 * blindRY / Math.min(blindRX, blindRY);
+    c.fillRect(-span, -span, span * 2, span * 2);
+  }
   const moonEl = document.getElementById('moon');
   const sunEl = document.getElementById('sun');
   const comboPill = document.getElementById('comboPill');
@@ -569,7 +614,7 @@
   let picked = 0;
   let player = null, playerShadow = null;
   let px = 0, targetX = 0, keyDir = 0;
-  let fallers = [], particles = [];
+  let fallers = [], particles = [], blasts = [];
   let score = 0, hearts = 3, timeLeft = ROUND, combo = 0;
   let running = false, lastT = 0, spawnT = 0, elapsed = 0, raf = 0;
   let waveIdx = 0;
@@ -694,7 +739,9 @@
     const g = 'linear-gradient(180deg,' + rgb(c0) + ' 0%,' + rgb(c1) + ' 45%,' + rgb(c2) + ' 100%)';
     if(g !== lastSky){ lastSky = g; skyEl.style.background = g; }
     // ground and scenery follow the light
-    nightEl.style.opacity = (Math.max(0, t - 0.42) / 0.58 * 0.40).toFixed(3);
+    const nOp = Math.max(0, t - 0.42) / 0.58 * 0.40;
+    nightEl.style.opacity = nOp.toFixed(3);
+    nightEl.style.visibility = nOp > 0 ? 'visible' : 'hidden';   // invisible overlays hold no layer
     const dusk = Math.max(0, Math.min(1, (t - 0.34) / 0.30));
     sunEl.style.opacity = (1 - dusk).toFixed(2);
     sunEl.style.transform = 'translate(' + (dusk * 70) + 'px,' + (dusk * 130) + 'px)';
@@ -719,7 +766,7 @@
     skyT = 0; paintSky(0);
     skyEl.style.background = ''; lastSky = '';
     app.style.background = '';
-    nightEl.style.opacity = 0; starsEl.style.opacity = 0; moonEl.style.opacity = 0;
+    nightEl.style.opacity = 0; nightEl.style.visibility = 'hidden'; starsEl.style.opacity = 0; moonEl.style.opacity = 0;
     sunEl.style.opacity = 1; sunEl.style.transform = 'none';
   }
 
@@ -1855,6 +1902,40 @@
   let playerName = '';
   try{ playerName = localStorage.getItem('squishPlayer') || ''; }catch(e){}
 
+  /* Your player key. The first device to post a name owns it, by this key, so
+     nobody else can post as you. Shown as a player code under the scoreboard,
+     for playing as yourself on another phone or computer. */
+  function newKey(){
+    const a = new Uint8Array(20);
+    (window.crypto || window.msCrypto).getRandomValues(a);
+    let k = '';
+    for(let i = 0; i < a.length; i++) k += (a[i] % 36).toString(36);
+    return k + Date.now().toString(36).slice(-4);
+  }
+  let playerKey = '';
+  try{ playerKey = localStorage.getItem('squishKey') || ''; }catch(e){}
+  if(!/^[a-z0-9]{24,64}$/.test(playerKey)){
+    playerKey = newKey();
+    try{ localStorage.setItem('squishKey', playerKey); }catch(e){}
+  }
+  function codeOf(k){ return k.replace(/(.{4})(?=.)/g, '$1-'); }
+  function keyOf(code){ return String(code || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+
+  /* Each round asks the server for a signed ticket as it starts. The score
+     goes up with it, which is how the board knows the round really happened
+     and how long it lasted. */
+  let roundTicket = null, ticketAsk = 0;
+  function fetchTicket(){
+    roundTicket = null;
+    if(!online()) return;
+    const mine = ++ticketAsk;
+    fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"start":true}' })
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(j){ if(mine === ticketAsk && j && j.ticket) roundTicket = j.ticket; })
+      .catch(function(){});
+  }
+  let unsent = 0;      // a score held back because the name belonged to someone else
+
   const nameAsk   = document.getElementById('nameAsk');
   const nameInput = document.getElementById('nameInput');
   const postNote  = document.getElementById('postNote');
@@ -1875,6 +1956,10 @@
   function postScore(finalScore){
     if(!online() || !playerName || finalScore <= 0) return;
     note(postNote, 'Posting to the global board...');
+    if(!roundTicket){
+      note(postNote, 'This round started offline, so it cannot go on the global board.', 'bad');
+      return;
+    }
     fetch(API, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -1883,12 +1968,27 @@
         score: finalScore,
         buddy: CHARS[picked].name,
         mode: mode,
-        diff: diffKey
+        diff: diffKey,
+        ticket: roundTicket,
+        key: playerKey
       })
     }).then(function(r){ return r.json().then(function(j){ return { ok: r.ok, j: j }; }); })
       .then(function(res){
+        const err = res.j && res.j.error;
+        if(err === 'name_taken'){
+          // keep the score and its ticket, so it can go up under a name that is theirs
+          unsent = finalScore;
+          note(postNote, 'Someone else already plays as ' + playerName + '. Pick another name, or if it is you, use your player code from Scores.', 'bad');
+          nameInput.value = '';
+          nameAsk.classList.remove('hidden');
+          return;
+        }
+        roundTicket = null;      // one round, one post
+        unsent = 0;
         if(!res.ok){
-          if(res.j && res.j.error === 'not_configured'){
+          if(err === 'too_fast' || err === 'no_ticket' || err === 'stale_ticket' || err === 'used_ticket'){
+            note(postNote, 'This score could not be checked, so it was not posted.', 'bad');
+          } else if(err === 'not_configured'){
             note(postNote, 'Global board is not switched on yet.', 'bad');
           } else if(res.j && res.j.error === 'slow_down'){
             note(postNote, 'Posting too fast, try the next round.', 'bad');
@@ -1913,6 +2013,7 @@
 
   function askOrPost(finalScore){
     nameAsk.classList.add('hidden');
+    unsent = 0;
     note(postNote, '');
     if(!online() || finalScore <= 0) return;
     if(playerName){ postScore(finalScore); return; }
@@ -1920,14 +2021,63 @@
     nameAsk.classList.remove('hidden');
   }
 
+  /* Asks the server whether a name is free or already ours. Answers
+     'free', 'mine', 'taken', or 'unknown' when the server cannot be reached. */
+  function checkName(name, key){
+    return fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ check: true, name: name, key: key }) })
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(j){ return !j ? 'unknown' : j.mine ? 'mine' : j.free ? 'free' : 'taken'; })
+      .catch(function(){ return 'unknown'; });
+  }
+
   document.getElementById('nameSave').addEventListener('click', function(){
     const v = nameInput.value.trim().slice(0, 14);
     if(!v){ nameInput.focus(); return; }
-    playerName = v;
-    try{ localStorage.setItem('squishPlayer', v); }catch(e){}
-    nameAsk.classList.add('hidden');
     sfx.tap();
-    postScore(parseInt(document.getElementById('finalScore').textContent, 10) || 0);
+    checkName(v, playerKey).then(function(state){
+      if(state === 'taken'){
+        note(postNote, 'Someone else already plays as ' + v + '. Try another name, or use your player code from Scores if it is you.', 'bad');
+        nameInput.focus();
+        return;
+      }
+      playerName = v;
+      try{ localStorage.setItem('squishPlayer', v); }catch(e){}
+      nameAsk.classList.add('hidden');
+      postScore(unsent || parseInt(document.getElementById('finalScore').textContent, 10) || 0);
+    });
+  });
+
+  /* The player code box under the scoreboard: shows this device's code, and
+     takes a code from another device so you can play as yourself here. */
+  const codeBox = document.getElementById('codeBox');
+  const codeNote = document.getElementById('codeNote');
+  document.getElementById('codeToggle').addEventListener('click', function(){
+    sfx.tap();
+    const open = codeBox.classList.toggle('hidden') === false;
+    if(!open) return;
+    document.getElementById('myCode').textContent = codeOf(playerKey);
+    document.getElementById('codeName').value = playerName;
+    document.getElementById('codeInput').value = '';
+    note(codeNote, playerName
+      ? 'Your name ' + playerName + ' is kept for this code. Keep it secret, like a password.'
+      : 'Post a score and your name is kept for this code. Keep it secret, like a password.');
+  });
+  document.getElementById('codeUse').addEventListener('click', function(){
+    const name = document.getElementById('codeName').value.trim().slice(0, 14);
+    const key = keyOf(document.getElementById('codeInput').value);
+    if(!name){ document.getElementById('codeName').focus(); return; }
+    if(!/^[a-z0-9]{24,64}$/.test(key)){ note(codeNote, 'That does not look like a player code.', 'bad'); return; }
+    sfx.tap();
+    note(codeNote, 'Checking...');
+    checkName(name, key).then(function(state){
+      if(state === 'unknown'){ note(codeNote, 'Could not reach the board. Try again in a moment.', 'bad'); return; }
+      if(state === 'taken'){ note(codeNote, 'That code does not match ' + name + '.', 'bad'); return; }
+      playerKey = key; playerName = name;
+      try{ localStorage.setItem('squishKey', key); localStorage.setItem('squishPlayer', name); }catch(e){}
+      document.getElementById('myCode').textContent = codeOf(key);
+      note(codeNote, 'Done. You are playing as ' + name + ' on this device.', 'good');
+    });
   });
   nameInput.addEventListener('keydown', function(e){
     if(e.key === 'Enter'){ e.preventDefault(); document.getElementById('nameSave').click(); }
@@ -2063,7 +2213,73 @@
   function loadJSON(key, fallback){
     try{ return JSON.parse(localStorage.getItem(key) || 'null') || fallback; }catch(e){ return fallback; }
   }
-  function saveJSON(key, v){ try{ localStorage.setItem(key, JSON.stringify(v)); }catch(e){} }
+  function saveJSON(key, v){
+    try{
+      localStorage.setItem(key, JSON.stringify(v));
+      if(sealedKeys().indexOf(key) > -1) writeSeal();
+    }catch(e){}
+  }
+
+  /* ---------------- the save seal ----------------
+     Mallows and unlocked buddies are kept with a seal: a copy of both plus a
+     checksum, rewritten every time the game itself saves them. Edit either by
+     hand, in the browser's developer tools say, and the next load finds they
+     no longer match the seal and puts back what the game last saved.
+     This is a lock on the toy box, not a bank vault: the game runs in your
+     browser, so a determined person who reads this code can still get round
+     it. What it stops is the copy-and-paste one-liner. The scoreboard does
+     not rely on it; the server checks scores for itself. */
+  // literal key names: this runs before the rest of the file has set anything up
+  function sealHash(m, u){
+    const s = 'sq\u00b7' + m + '\u00b7' + u + '\u00b7fall';
+    let h1 = 0xdeadbeef ^ s.length, h2 = 0x41c6ce57 ^ s.length;
+    for(let i = 0; i < s.length; i++){
+      const c = s.charCodeAt(i);
+      h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (h2 >>> 0).toString(36) + (h1 >>> 0).toString(36);
+  }
+  /* everything worth cheating for: mallows, buddies, gifts already opened,
+     and how many games until the next lucky chest */
+  function sealedKeys(){ return ['squishMallows', 'squishUnlocked', 'squishGifts', 'squishLucky']; }
+  function sealedNow(){
+    const v = {};
+    sealedKeys().forEach(function(k){ v[k] = localStorage.getItem(k) || ''; });
+    return v;
+  }
+  function sealOf(v){ return sealHash(sealedKeys().map(function(k){ return v[k] || ''; }).join('\u00b6'), 'v2'); }
+  function writeSeal(){
+    const v = sealedNow();
+    localStorage.setItem('squishSeal', JSON.stringify({ v: v, h: sealOf(v) }));
+    localStorage.setItem('squishSealed', '1');
+  }
+  function checkSeal(){
+    try{
+      const now = sealedNow();
+      let seal = null;
+      try{ seal = JSON.parse(localStorage.getItem('squishSeal') || 'null'); }catch(e){}
+      const sound = seal && seal.v && typeof seal.v === 'object' && seal.h === sealOf(seal.v);
+      if(sound){
+        const same = sealedKeys().every(function(k){ return (seal.v[k] || '') === now[k]; });
+        if(same) return;
+        // changed behind the game's back: put back what it last saved
+        sealedKeys().forEach(function(k){
+          if(seal.v[k]) localStorage.setItem(k, seal.v[k]); else localStorage.removeItem(k);
+        });
+        return;
+      }
+      if(!localStorage.getItem('squishSealed')){
+        // a save from before the seal existed: trust it this once and seal it
+        writeSeal();
+        return;
+      }
+      // the seal itself was removed or forged, so nothing here can be trusted
+      sealedKeys().forEach(function(k){ localStorage.removeItem(k); });
+      writeSeal();
+    }catch(e){}
+  }
   let squad = loadJSON('squishSquad', {});
   let buddyBest = loadJSON('squishBuddyBest', {});
   let badges = loadJSON('squishBadges', {});
@@ -2163,12 +2379,13 @@
   function begin(){
     show(null);
     stage.innerHTML = '';
-    fallers = []; particles = [];
+    fallers = []; particles = []; blasts = [];
     shots = []; shotT = 0; cloudsPopped = 0;
     perk = perkOf(picked);
     loadVoice(picked);
     const base = DIFFS[diffKey];
     scoreX = easyNow() ? 2 : 1;
+    fetchTicket();
     easyDiff = easyNow() ? {
       hearts: base.hearts + EASY.hearts, pace: base.pace * EASY.pace,
       boltAt: base.boltAt + EASY.boltLater, heartPay: base.heartPay, label: base.label
@@ -2207,7 +2424,7 @@
     if(bossEl){ bossEl.remove(); bossEl = null; }
     resetSky();
     pauseEl.classList.add('hidden');
-    stormEl.style.opacity = 0;
+    stormEl.style.opacity = 0; stormEl.style.visibility = 'hidden'; lastStormOp = '';
     waveEl.classList.remove('go');
     scoreVal.textContent = '0';
     timeVal.textContent = isEndless() ? 0 : roundLen();
@@ -2288,13 +2505,11 @@
   /* Every hazard on screen is stunned and swept away, and every friend,
      star and bubble still falling is collected where it stands. */
   function firePurse(cx, cy){
-    const bl = document.getElementById('blast');
-    const reach = Math.max(W, H) * 2.1;
-    bl.style.width = reach + 'px';
-    bl.style.height = reach + 'px';
-    bl.style.left = cx + 'px';
-    bl.style.top = cy + 'px';
-    if(!reduceMotion){ bl.classList.remove('go'); void bl.offsetWidth; bl.classList.add('go'); }
+    /* The shockwave used to be an element 2.1 screens across, scaled up from
+       nothing. On a laptop that is a 6000-pixel square texture, about 170 MB
+       of graphics memory, and it stayed there for the rest of the round. It
+       is drawn on the effects canvas now, which is drawn every frame anyway. */
+    if(!reduceMotion) blasts.push({ x: cx, y: cy, r: Math.max(W, H) * 1.05, age: 0, life: 0.72 });
 
     let zapped = 0, grabbed = 0, gained = 0;
     const m = multiplier() * (pwActive('x2') ? 2 : 1);
@@ -2445,8 +2660,8 @@
     // actually moved, so standing still costs nothing
     if(blindOn && Math.abs(px - lastBlindX) > 3){
       lastBlindX = px;
-      blindEl.style.setProperty('--bx', Math.round(px) + 'px');
-      blindEl.style.setProperty('--by', Math.round(groundY - s/2 + 12) + 'px');
+      blindX = Math.round(px); blindY = Math.round(groundY - s/2 + 12);
+      drawBlind();
     }
   }
 
@@ -2478,8 +2693,9 @@
   }
 
   function sizeBlind(){
-    blindEl.style.setProperty('--brx', Math.round(Math.max(150, W * 0.30)) + 'px');
-    blindEl.style.setProperty('--bry', Math.round(Math.max(290, H * 0.40)) + 'px');
+    blindRX = Math.round(Math.max(150, W * 0.30));
+    blindRY = Math.round(Math.max(290, H * 0.40));
+    lastBlindX = -999;      // redrawn at the new size on the next frame
   }
 
   function spawn(){
@@ -3396,7 +3612,7 @@
     // storm darkens + wave call-outs
     const sr = stormRamp();
     const so = (sr * 0.30).toFixed(3);
-    if(so !== lastStormOp){ lastStormOp = so; stormEl.style.opacity = so; }
+    if(so !== lastStormOp){ lastStormOp = so; stormEl.style.opacity = so; stormEl.style.visibility = +so > 0 ? 'visible' : 'hidden'; }
     if(waveIdx < WAVES.length && elapsed >= WAVES[waveIdx].at){
       waveEl.textContent = WAVES[waveIdx].text;
       waveEl.classList.remove('go'); void waveEl.offsetWidth; waveEl.classList.add('go');
@@ -3523,6 +3739,7 @@
   function stepParticles(dt){
     ctx.clearRect(0,0,W,H);
     if(perk.shadows && running) drawShadows();
+    if(blasts.length) drawBlasts(dt);
     // air drag, so a burst flares out and settles instead of flying flat away
     const drag = Math.pow(0.12, dt);
     let sparks = 0;
@@ -3570,6 +3787,26 @@
       ctx.restore();
     }
     if(sparks) ctx.globalCompositeOperation = 'source-over';
+  }
+
+  /* the purse's shockwave: a ring that races out past the edges of the
+     screen and fades, eased like the CSS animation it replaced */
+  function drawBlasts(dt){
+    for(let i = blasts.length - 1; i >= 0; i--){
+      const b = blasts[i];
+      b.age += dt;
+      const t = b.age / b.life;
+      if(t >= 1){ blasts.splice(i, 1); continue; }
+      const e = 1 - Math.pow(1 - t, 3);
+      const r = b.r * (0.04 + 0.96 * e);
+      const a = 1 - e;
+      ctx.save();
+      ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, Math.PI * 2);
+      ctx.globalAlpha = a * 0.35; ctx.strokeStyle = '#FF3FB0'; ctx.lineWidth = 34; ctx.stroke();
+      ctx.globalAlpha = a * 0.55; ctx.strokeStyle = '#FFB4F0'; ctx.lineWidth = 20; ctx.stroke();
+      ctx.globalAlpha = a * 0.95; ctx.strokeStyle = '#FF8CE6'; ctx.lineWidth = 10; ctx.stroke();
+      ctx.restore();
+    }
   }
 
   /* Harmony's owl eyes: a shadow on the ground under every hazard, faint
@@ -3638,7 +3875,7 @@
     trauma = 0; hitStop = 0;
     world.style.transform = '';
     if(hearts === 0) buzz(HAPTIC.gameOver);
-    stormEl.style.opacity = 0;
+    stormEl.style.opacity = 0; stormEl.style.visibility = 'hidden'; lastStormOp = '';
     waveEl.classList.remove('go');
     if(player) player.remove();
     if(playerShadow) playerShadow.remove();
@@ -3736,6 +3973,12 @@
         tallyRow(CHEST_WORDS.tally, 'full of mallows', '+' + CHEST_MALLOWS + ' ' + mallowIcon(), 'chest');
       }
     }
+    const lucky = luckyAfterGame();
+    if(lucky){
+      mallows += lucky;
+      saveJSON('squishMallows', mallows);
+      tallyRow('Lucky chest', 'for playing ' + LUCKY_EVERY + ' games or so', '+' + lucky + ' ' + mallowIcon(), 'chest');
+    }
     renderWallets();
 
     // leaderboard
@@ -3798,17 +4041,100 @@
     show(screenOver);
     setTimeout(function(){ sfx.fanfare(); if(tier >= 2 && !reduceMotion) confetti(); }, 260);
     if(chestPrize) setTimeout(function(){ openChest(chestPrize); }, 900);
+    if(lucky) setTimeout(function(){ openChest(luckyPrize(lucky)); }, 900);
+  }
+
+  /* ---------------- lucky chests ----------------
+     Every ten games or so (somewhere from 8 to 12, so it is a nice surprise
+     rather than a countdown) a lucky chest of mallows. Nearly always 10;
+     each bigger handful is rarer than the last, and 100 is the jackpot.
+     A game only counts if it lasted LUCKY_MIN_SECS, so starting and
+     quitting over and over does not farm them. */
+  const LUCKY_EVERY = 10;
+  const LUCKY_MIN_SECS = 10;
+  const LUCKY_ODDS = [
+    [10, 0.900],      // 9 in 10
+    [20, 0.050],      // 1 in 20
+    [30, 0.025],      // 1 in 40
+    [40, 0.013],      // about 1 in 77
+    [50, 0.008],      // 1 in 125
+    [100, 0.004]      // 1 in 250
+  ];
+  function luckyGap(){ return LUCKY_EVERY - 2 + Math.floor(Math.random() * 5); }
+  function luckyRoll(){
+    const r = Math.random();
+    let acc = 0;
+    for(let i = 0; i < LUCKY_ODDS.length; i++){
+      acc += LUCKY_ODDS[i][1];
+      if(r < acc) return LUCKY_ODDS[i][0];
+    }
+    return LUCKY_ODDS[0][0];
+  }
+  /* counts this game, and returns the mallows if a lucky chest is due */
+  function luckyAfterGame(){
+    if(elapsed < LUCKY_MIN_SECS) return 0;
+    let left = parseInt(loadJSON('squishLucky', 0), 10);
+    if(!(left > 0)) left = luckyGap();
+    left--;
+    let won = 0;
+    if(left <= 0){ won = luckyRoll(); left = luckyGap(); }
+    saveJSON('squishLucky', left);
+    return won;
+  }
+  function luckyPrize(n){
+    const words = {
+      10: 'A handful of mallows. Keep playing: another one turns up every ten games or so.',
+      20: 'A double handful! Only one lucky chest in 20 holds this many.',
+      30: 'Thirty! Only one lucky chest in 40 is this full.',
+      40: 'Forty mallows! That is a one in 77 chest.',
+      50: 'Fifty mallows! Only one lucky chest in 125 is packed like this.',
+      100: 'The jackpot! One lucky chest in 250 holds a hundred mallows, and this is it.'
+    };
+    return { mallows: n, art: 'lucky', head: 'Lucky chest!', inside: 'It jingles when you shake it.',
+      title: '+' + n + ' mallows!', text: words[n] || words[10] };
+  }
+
+  /* ---------------- the Christmas present ----------------
+     Everyone who opens the game on Christmas Day, Eastern time, gets a present
+     of 250 mallows once, new players included. The claim is kept in the
+     sealed save, so it cannot be opened twice by editing it. */
+  const XMAS_GIFT = {
+    id: 'christmas2026', mallows: 250,
+    from: Date.UTC(2026, 11, 25, 5, 0),     // midnight Eastern, 25 December
+    until: Date.UTC(2026, 11, 26, 5, 0)     // midnight Eastern, 26 December
+  };
+  function christmasGift(){
+    const now = Date.now();
+    if(now < XMAS_GIFT.from || now >= XMAS_GIFT.until) return;
+    const got = loadJSON('squishGifts', {});
+    if(got[XMAS_GIFT.id]) return;
+    got[XMAS_GIFT.id] = 1;
+    saveJSON('squishGifts', got);
+    mallows += XMAS_GIFT.mallows;
+    saveJSON('squishMallows', mallows);
+    renderWallets();
+    openChest({
+      mallows: XMAS_GIFT.mallows, art: 'present', head: 'A present for you!',
+      inside: 'It has your name on the tag.', title: 'Merry Christmas!',
+      text: 'Merry Christmas from the whole Squish Squad! Here are ' + XMAS_GIFT.mallows +
+        ' mallows to spend on new buddies. Thank you for playing with us this year.',
+      btn: 'Thank you!'
+    });
   }
 
   /* The chest opens on top of the results: it wobbles, the lid flies up and
      whoever was inside pops out. */
   const chestReveal = document.getElementById('chestReveal');
+  const chestQueue = [];      // a second chest waits until the first is closed
   function openChest(prize){
+    if(!chestReveal.classList.contains('hidden')){ chestQueue.push(prize); return; }
     const box = document.getElementById('chestBox');
     const title = document.getElementById('chestTitle');
     const text = document.getElementById('chestText');
     const btn = document.getElementById('chestBtn');
-    document.getElementById('chestArt').innerHTML = chestArt('lid');
+    document.getElementById('chestArt').innerHTML = prize.art === 'present' ? presentArt('lid')
+      : prize.art === 'lucky' ? luckyArt('lid') : chestArt('lid');
+    btn.textContent = prize.btn || 'Yay!';
     const img = document.getElementById('chestBuddy');
     const m = document.getElementById('chestMallows');
     if(prize.ci !== undefined){
@@ -3821,8 +4147,8 @@
       m.classList.remove('hidden');
     }
     // no spoilers: the name only appears once the lid is off
-    title.textContent = CHEST_WORDS.title;
-    text.textContent = CHEST_WORDS.inside;
+    title.textContent = prize.head || CHEST_WORDS.title;
+    text.textContent = prize.inside || CHEST_WORDS.inside;
     btn.classList.add('waiting');
     box.classList.remove('open'); void box.offsetWidth;
     chestReveal.classList.remove('hidden');
@@ -3832,8 +4158,8 @@
         title.textContent = 'You found ' + CHARS[prize.ci].name + '!';
         text.textContent = perkOf(prize.ci).t + ': ' + perkOf(prize.ci).d + '. Unlocked and ready to play.';
       } else {
-        title.textContent = CHEST_WORDS.full;
-        text.textContent = CHEST_WORDS.fullText;
+        title.textContent = prize.title || CHEST_WORDS.full;
+        text.textContent = prize.text || CHEST_WORDS.fullText;
       }
       btn.classList.remove('waiting');
       box.classList.add('open');
@@ -3844,6 +4170,7 @@
   document.getElementById('chestBtn').addEventListener('click', function(){
     sfx.tap();
     chestReveal.classList.add('hidden');
+    if(chestQueue.length){ const next = chestQueue.shift(); setTimeout(function(){ openChest(next); }, 250); }
   });
 
   // roundRect fallback
@@ -3870,6 +4197,12 @@
   });
   const ruleChest = document.getElementById('ruleChest');
   if(ruleChest) ruleChest.innerHTML = '<svg viewBox="10 16 80 74" style="width:34px;height:32px">' + chestArt() + '</svg>';
+  const ruleLucky = document.getElementById('ruleLucky');
+  if(ruleLucky) ruleLucky.innerHTML = '<svg viewBox="10 16 80 74" style="width:34px;height:32px">' + luckyArt() + '</svg>';
+  setTimeout(christmasGift, 700);
+  document.addEventListener('visibilitychange', function(){
+    if(document.visibilityState === 'visible' && !running) christmasGift();
+  });
   buildPwChips();
   makeFlowers();
   makeStars();

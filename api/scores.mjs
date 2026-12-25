@@ -1,5 +1,6 @@
 /* Shared scoreboard for Fall. */
 
+import { createHmac, createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { SEASON_TTL, seasonEnds, currentSeason, namespace } from './_board.mjs';
 
 const URL_ =
@@ -155,6 +156,46 @@ async function overallRows() {
 const MAX_SCORE = 5000;      // far above any real run, blocks silly numbers
 const MAX_NAME = 14;
 const POSTS_PER_HOUR = 40;   // per IP
+const TICKETS_PER_HOUR = 150; // per IP: one per round started
+
+/* ---------- round tickets ----------
+   Every round asks for a ticket when it starts. The ticket is the start time
+   and a random id, signed with a key only this server has, so it cannot be
+   made up or edited in the browser. A score is only accepted with a ticket
+   that is genuine, has not been used before, and is old enough for that score:
+   nobody can post 4000 points from a round that began ten seconds ago. */
+const SECRET = process.env.SCORE_SECRET || TOKEN || '';
+const TICKET_LIFE = 6 * 3600 * 1000;      // a paused round can sit a long while
+/* The fastest anyone could plausibly score. Real runs on the board come in
+   well under 10 points a second over a whole round; this allows three times
+   the double-points rate on top, plus a head start for the first seconds. */
+const MAX_PER_SEC = 30, HEAD_START = 150;
+
+function sign(s) { return createHmac('sha256', SECRET).update(s).digest('base64url'); }
+function makeTicket() {
+  const body = Buffer.from(JSON.stringify({ t: Date.now(), n: randomBytes(12).toString('base64url') })).toString('base64url');
+  return body + '.' + sign(body);
+}
+function readTicket(raw) {
+  if (typeof raw !== 'string' || raw.length > 300) return null;
+  const [body, sig] = raw.split('.');
+  if (!body || !sig) return null;
+  const want = Buffer.from(sign(body)), got = Buffer.from(sig);
+  if (want.length !== got.length || !timingSafeEqual(want, got)) return null;
+  try {
+    const t = JSON.parse(Buffer.from(body, 'base64url').toString());
+    return (Number.isFinite(t.t) && typeof t.n === 'string') ? t : null;
+  } catch (e) { return null; }
+}
+
+/* ---------- names belong to whoever posted them first ----------
+   Each device makes a random player key and sends it with every score. The
+   first key to post a name owns it from then on (only a fingerprint of the key
+   is kept), so nobody else can post under that name. The same key on another
+   device, typed in as a player code, lets you play as yourself there too. */
+function ownerKey(name) { return 'fall:own:' + name.toLowerCase().replace(/\s+/g, ' '); }
+function fingerprint(key) { return createHash('sha256').update('fall-owner:' + key).digest('hex'); }
+function goodKey(k) { return typeof k === 'string' && /^[a-z0-9]{24,64}$/.test(k); }
 
 async function redis(commands) {
   const res = await fetch(URL_ + '/pipeline', {
@@ -235,10 +276,29 @@ export default async function handler(req, res) {
         ? JSON.parse(req.body || '{}')
         : (req.body || {});
 
+      // a round starting: hand out a ticket
+      if (body.start === true) {
+        const tb = 'fall:rlt:' + clientIp(req) + ':' + Math.floor(Date.now() / 3600000);
+        const tr = await redis([['INCR', tb], ['EXPIRE', tb, '3600']]);
+        if (Number((tr[0] && tr[0].result) || 0) > TICKETS_PER_HOUR) {
+          return res.status(429).json({ error: 'slow_down' });
+        }
+        return res.status(200).json({ ticket: makeTicket() });
+      }
+
       const name = cleanName(body.name);
       const score = Number(body.score);
 
       if (!name) return res.status(400).json({ error: 'bad_name' });
+
+      // "is this name free, or mine?" before switching to it on a device
+      if (body.check === true) {
+        const cb = 'fall:rlc:' + clientIp(req) + ':' + Math.floor(Date.now() / 3600000);
+        const cr = await redis([['INCR', cb], ['EXPIRE', cb, '3600'], ['GET', ownerKey(name)]]);
+        if (Number((cr[0] && cr[0].result) || 0) > 30) return res.status(429).json({ error: 'slow_down' });
+        const holder = cr[2] && cr[2].result;
+        return res.status(200).json({ free: !holder, mine: !!holder && goodKey(body.key) && holder === fingerprint(body.key) });
+      }
       if (!Number.isFinite(score) || score < 0 || score > MAX_SCORE || score !== Math.floor(score)) {
         return res.status(400).json({ error: 'bad_score' });
       }
@@ -249,6 +309,27 @@ export default async function handler(req, res) {
       if (Number((rl[0] && rl[0].result) || 0) > POSTS_PER_HOUR) {
         return res.status(429).json({ error: 'slow_down' });
       }
+
+      // the round has to be real: a genuine ticket, old enough for this score
+      const ticket = readTicket(body.ticket);
+      if (!ticket) return res.status(400).json({ error: 'no_ticket' });
+      const age = Date.now() - ticket.t;
+      if (age > TICKET_LIFE || age < 0) return res.status(400).json({ error: 'stale_ticket' });
+      if (score > HEAD_START + MAX_PER_SEC * (age / 1000)) {
+        return res.status(400).json({ error: 'too_fast' });
+      }
+
+      // and the name has to be theirs
+      if (!goodKey(body.key)) return res.status(400).json({ error: 'no_key' });
+      const ok = ownerKey(name), fp = fingerprint(body.key);
+      const own = await redis([['SET', ok, fp, 'NX'], ['GET', ok]]);
+      if (((own[1] && own[1].result) || fp) !== fp) {
+        return res.status(403).json({ error: 'name_taken' });
+      }
+
+      // each ticket counts once, so one real round cannot be posted twice
+      const used = await redis([['SET', 'fall:tk:' + ticket.n, '1', 'NX', 'PX', String(TICKET_LIFE)]]);
+      if (!(used[0] && used[0].result)) return res.status(400).json({ error: 'used_ticket' });
 
       const buddy = typeof body.buddy === 'string' ? body.buddy.slice(0, 24) : null;
       const slug = buddy ? slugify(buddy) : null;
