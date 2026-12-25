@@ -155,8 +155,13 @@ async function overallRows() {
 
 const MAX_SCORE = 5000;      // far above any real run, blocks silly numbers
 const MAX_NAME = 14;
-const POSTS_PER_HOUR = 40;   // per IP
-const TICKETS_PER_HOUR = 150; // per IP: one per round started
+/* Per address limits are only a flood guard. A whole house on one Wi-Fi, or
+   hundreds of phones behind one mobile network address, share an IP, so these
+   sit far above what a crowd of real players reaches. The real per-player
+   limit is on the player key below, and every post also needs its own ticket. */
+const POSTS_PER_HOUR = 1000;    // per IP
+const TICKETS_PER_HOUR = 3000;  // per IP: one per round started
+const KEY_POSTS_PER_HOUR = 120; // per player
 
 /* ---------- round tickets ----------
    Every round asks for a ticket when it starts. The ticket is the start time
@@ -322,9 +327,13 @@ export default async function handler(req, res) {
       // and the name has to be theirs
       if (!goodKey(body.key)) return res.status(400).json({ error: 'no_key' });
       const ok = ownerKey(name), fp = fingerprint(body.key);
-      const own = await redis([['SET', ok, fp, 'NX'], ['GET', ok]]);
+      const kb = 'fall:rlk:' + fp.slice(0, 32) + ':' + Math.floor(Date.now() / 3600000);
+      const own = await redis([['SET', ok, fp, 'NX'], ['GET', ok], ['INCR', kb], ['EXPIRE', kb, '3600']]);
       if (((own[1] && own[1].result) || fp) !== fp) {
         return res.status(403).json({ error: 'name_taken' });
+      }
+      if (Number((own[2] && own[2].result) || 0) > KEY_POSTS_PER_HOUR) {
+        return res.status(429).json({ error: 'slow_down' });
       }
 
       // each ticket counts once, so one real round cannot be posted twice

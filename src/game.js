@@ -1929,11 +1929,75 @@
     roundTicket = null;
     if(!online()) return;
     const mine = ++ticketAsk;
-    fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"start":true}' })
-      .then(function(r){ return r.ok ? r.json() : null; })
-      .then(function(j){ if(mine === ticketAsk && j && j.ticket) roundTicket = j.ticket; })
-      .catch(function(){});
+    // a busy moment or a dropped connection gets two more tries in the round
+    (function ask(tries){
+      fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"start":true}' })
+        .then(function(r){ return r.ok ? r.json() : null; })
+        .catch(function(){ return null; })
+        .then(function(j){
+          if(mine !== ticketAsk) return;
+          if(j && j.ticket){ roundTicket = j.ticket; return; }
+          if(tries < 2) setTimeout(function(){ if(mine === ticketAsk && !roundTicket) ask(tries + 1); }, tries ? 8000 : 2500);
+        });
+    })(0);
   }
+
+  /* Scores the board could not take yet because it was busy or the
+     connection dropped. They are kept on the device and tried again until
+     they go up, so a good round is never lost to a crowded moment. Each one
+     keeps its own ticket, and the server takes a ticket once, so a retry can
+     never count twice. */
+  const PENDING_KEY = 'squishPending';
+  const PENDING_LIFE = 5.5 * 3600000;    // tickets last six hours on the server
+  let pending = loadJSON(PENDING_KEY, []);
+  if(!Array.isArray(pending)) pending = [];
+  let retryTimer = 0, retrying = false;
+  function savePending(){ saveJSON(PENDING_KEY, pending); }
+  function queuePost(body){
+    pending = pending.filter(function(p){ return p.body.ticket !== body.ticket; });
+    pending.push({ body: body, at: Date.now(), tries: 0 });
+    if(pending.length > 10) pending.shift();
+    savePending();
+    scheduleRetry();
+  }
+  function scheduleRetry(){
+    clearTimeout(retryTimer);
+    if(!pending.length || !online()) return;
+    const tries = pending[0].tries || 0;
+    retryTimer = setTimeout(retryPending, Math.min(300000, 20000 * Math.pow(2, tries)));
+  }
+  function retryPending(){
+    clearTimeout(retryTimer);
+    if(retrying || !pending.length || !online()) return;
+    pending = pending.filter(function(p){ return Date.now() - p.at < PENDING_LIFE; });
+    savePending();
+    const item = pending[0];
+    if(!item) return;
+    retrying = true;
+    fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(item.body) })
+      .then(function(r){ return r.json().then(function(j){ return { ok: r.ok, status: r.status, j: j }; }); })
+      .then(function(res){
+        const err = res.j && res.j.error;
+        if(!res.ok && (err === 'slow_down' || res.status >= 500)){
+          item.tries = (item.tries || 0) + 1;
+          savePending();
+          return;
+        }
+        // posted, or turned down for good (a used ticket means an earlier try got through)
+        pending.shift();
+        savePending();
+        if(res.ok && !running){
+          note(postNote, 'Your score of ' + item.body.score + ' with ' + item.body.buddy + ' is on the global board now.', 'good');
+        }
+      })
+      .catch(function(){ item.tries = (item.tries || 0) + 1; savePending(); })
+      .then(function(){ retrying = false; scheduleRetry(); });
+  }
+  window.addEventListener('online', function(){ setTimeout(retryPending, 1500); });
+  document.addEventListener('visibilitychange', function(){
+    if(document.visibilityState === 'visible' && pending.length) setTimeout(retryPending, 2000);
+  });
+  if(pending.length) setTimeout(retryPending, 4000);
   let unsent = 0;      // a score held back because the name belonged to someone else
 
   const nameAsk   = document.getElementById('nameAsk');
@@ -1960,19 +2024,26 @@
       note(postNote, 'This round started offline, so it cannot go on the global board.', 'bad');
       return;
     }
+    const body = {
+      name: playerName,
+      score: finalScore,
+      buddy: CHARS[picked].name,
+      mode: mode,
+      diff: diffKey,
+      ticket: roundTicket,
+      key: playerKey
+    };
+    const busy = function(){
+      roundTicket = null;
+      unsent = 0;
+      queuePost(body);
+      note(postNote, 'The board is busy right now. Your score is saved and will go up by itself in a minute or two.', '');
+    };
     fetch(API, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        name: playerName,
-        score: finalScore,
-        buddy: CHARS[picked].name,
-        mode: mode,
-        diff: diffKey,
-        ticket: roundTicket,
-        key: playerKey
-      })
-    }).then(function(r){ return r.json().then(function(j){ return { ok: r.ok, j: j }; }); })
+      body: JSON.stringify(body)
+    }).then(function(r){ return r.json().then(function(j){ return { ok: r.ok, status: r.status, j: j }; }); })
       .then(function(res){
         const err = res.j && res.j.error;
         if(err === 'name_taken'){
@@ -1983,6 +2054,7 @@
           nameAsk.classList.remove('hidden');
           return;
         }
+        if(!res.ok && (err === 'slow_down' || res.status >= 500)){ busy(); return; }
         roundTicket = null;      // one round, one post
         unsent = 0;
         if(!res.ok){
@@ -1990,8 +2062,6 @@
             note(postNote, 'This score could not be checked, so it was not posted.', 'bad');
           } else if(err === 'not_configured'){
             note(postNote, 'Global board is not switched on yet.', 'bad');
-          } else if(res.j && res.j.error === 'slow_down'){
-            note(postNote, 'Posting too fast, try the next round.', 'bad');
           } else {
             note(postNote, 'Could not reach the global board.', 'bad');
           }
@@ -2008,7 +2078,7 @@
             fmtScore(res.j.average) + '.', '');
         }
       })
-      .catch(function(){ note(postNote, 'Could not reach the global board.', 'bad'); });
+      .catch(busy);
   }
 
   function askOrPost(finalScore){
