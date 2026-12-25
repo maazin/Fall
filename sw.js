@@ -1,6 +1,6 @@
 /* Offline support for Fall. */
 
-const VERSION = 'fall-v14';
+const VERSION = 'fall-v15';
 const CORE = VERSION + '-core';
 const RUNTIME = VERSION + '-runtime';
 
