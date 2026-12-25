@@ -101,8 +101,8 @@ buddies, a sale and a theme. Event buddies are free while the event runs and
 disappear afterwards. Thanksgiving 2026 runs until the end of 3 December (US
 Pacific): Harvest the turkey, an autumn theme and 30% off every unlock.
 
-Snowy Village runs from 11:50 pm Eastern on 7 December to midnight Eastern on
-2 January, with the `winter` theme: a bright pastel winter sky with soft northern lights,
+Snowy Village runs from 11:50 pm Eastern on 7 December to midnight Eastern at
+the start of 15 January, with the `winter` theme: a bright pastel winter sky with soft northern lights,
 snow, fairy lights, and a gingerbread village with snowmen and peppermints.
 Mallows fall as cups of cocoa, a sprinkle cloud replaces the rain, Herbie drives
 a sleigh (and leaves you in a whiteout), the storm is a blizzard, and treasure
@@ -131,7 +131,9 @@ The main board ranks players by the average of their best scores with their
 ten strongest buddies, always divided by ten. Picking a buddy from the dropdown
 shows that buddy's best runs.
 
-The board resets on the 1st of every month (UTC). To reset it early, bump
+The board resets on the 1st of every month (UTC). A season can be run past
+its month in `SEASON_EXTENDED` in `api/_board.mjs`: December 2026 runs until
+midnight Eastern at the start of 15 January 2027. To reset it early, bump
 `BOARD_RESET` in `api/_board.mjs` and deploy, or call `POST /api/reset` with
 the admin token. `ROSTER` in `api/scores.mjs` must match `CHARS` in `game.js`.
 

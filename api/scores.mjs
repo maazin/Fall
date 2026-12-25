@@ -14,10 +14,18 @@ const TOKEN =
 
 /* Seasons, the reset generation and the key prefix all live in _board.mjs,
    shared with reset.mjs so the two can never disagree about where the board
-   is. See that file for how the monthly seasons work. */
-const SEASON_N = currentSeason(process.env);
-const SEASON = String(SEASON_N);
-const NS = namespace(SEASON_N);
+   is. See that file for how the monthly seasons work.
+   The season is worked out on every request, not once when the function
+   starts, so an instance that stays warm across midnight moves on with the
+   clock instead of writing to last season's board. */
+let SEASON_N, SEASON, NS, HKEY;
+function pickSeason() {
+  SEASON_N = currentSeason(process.env);
+  SEASON = String(SEASON_N);
+  NS = namespace(SEASON_N);
+  HKEY = NS + 'meta';
+}
+pickSeason();
 
 /* How the top player is decided, rotated one per season. */
 const SEASON_CRITERIA = ['top10'];
@@ -70,8 +78,6 @@ function criterionFor(n) {
   return { key: key, def: CRITERIA[key] || CRITERIA.average };
 }
 
-const ZKEY = NS + 'best';    // legacy: the old max-score board, no longer read
-const HKEY = NS + 'meta';
 const TOP = 20;
 
 /* The roster, and the divisor for every average on the main board. */
@@ -185,6 +191,7 @@ function clientIp(req) {
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
+  pickSeason();
 
   if (!URL_ || !TOKEN) {
     return res.status(503).json({

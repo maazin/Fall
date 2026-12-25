@@ -14,8 +14,8 @@ const TOKEN =
 
 const ADMIN = process.env.ADMIN_TOKEN;
 
-const SEASON = String(currentSeason(process.env));
-const NS = namespace(SEASON);
+// worked out per request, see scores.mjs
+let SEASON, NS;
 
 async function redis(commands) {
   const res = await fetch(URL_ + '/pipeline', {
@@ -43,6 +43,8 @@ function same(a, b) {
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
+  SEASON = String(currentSeason(process.env));
+  NS = namespace(SEASON);
 
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');

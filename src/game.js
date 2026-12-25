@@ -235,7 +235,7 @@
       id: 'christmas2026',
       name: 'Snowy Village',
       start: LAUNCH,
-      end: Date.UTC(2027, 0, 2, 5, 0),
+      end: Date.UTC(2027, 0, 15, 5, 0),   // midnight Eastern, start of 15 January
       buddies: ['Santa Omar', 'Candy Cane Cow', 'Peppermint Reindeer'],
       // free unless priced here; bought ones are kept after the event
       prices: { 'Candy Cane Cow': 40, 'Peppermint Reindeer': 60 },

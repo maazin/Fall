@@ -7,13 +7,24 @@ export const SEASON_TTL = 75 * 24 * 60 * 60;        // seconds
 /* Wipe the board without waiting for the month to end. */
 export const BOARD_RESET = 2;   // 2: the relaunch with starters and tiers
 
+/* A season that runs past the end of its month, by season number. The next
+   season starts when it ends and still finishes on the 1st as usual.
+   12 is December 2026, kept going through the holidays until midnight
+   Eastern at the start of 15 January 2027. */
+export const SEASON_EXTENDED = { 12: Date.UTC(2027, 0, 15, 5, 0) };
+
 export function seasonNumber(now) {
-  const d = new Date(now === undefined ? Date.now() : now);
-  return Math.max(1, (d.getUTCFullYear() - START_YEAR) * 12 + d.getUTCMonth() + 1);
+  const t = now === undefined ? Date.now() : now;
+  const d = new Date(t);
+  const n = Math.max(1, (d.getUTCFullYear() - START_YEAR) * 12 + d.getUTCMonth() + 1);
+  if (SEASON_EXTENDED[n - 1] && t < SEASON_EXTENDED[n - 1]) return n - 1;
+  return n;
 }
 
-/* When season n ends: midnight UTC on the 1st of the following month. */
+/* When season n ends: midnight UTC on the 1st of the following month, unless
+   it was extended. */
 export function seasonEnds(n) {
+  if (SEASON_EXTENDED[n]) return new Date(SEASON_EXTENDED[n]).toISOString();
   return new Date(Date.UTC(START_YEAR, n, 1)).toISOString();
 }
 
