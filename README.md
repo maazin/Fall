@@ -97,7 +97,7 @@ Pairs that share a tile (double tap to swap) are listed in `SWAP_PAIRS`.
 ### Lucky chests and gifts
 
 Every 8 to 12 games that last at least 10 seconds, a lucky chest gives
-mallows: 10 nine times in ten, then 20, 30, 40, 50 and 100, each rarer than
+mallows: nearly always 10, then 20, 30, 40, 50 and 100, each rarer than
 the last (`LUCKY_ODDS` in `game.js`). `XMAS_GIFT` gives 250 mallows once to
 anyone who opens the game on Christmas Day 2026, Eastern time. Both are kept
 in the sealed save.

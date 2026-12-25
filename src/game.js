@@ -4052,13 +4052,15 @@
      quitting over and over does not farm them. */
   const LUCKY_EVERY = 10;
   const LUCKY_MIN_SECS = 10;
+  /* the bigger handfuls are listed after 10 and drawn first in luckyRoll;
+     whatever chance is left over is a 10 */
   const LUCKY_ODDS = [
-    [10, 0.900],      // 9 in 10
-    [20, 0.050],      // 1 in 20
-    [30, 0.025],      // 1 in 40
-    [40, 0.013],      // about 1 in 77
-    [50, 0.008],      // 1 in 125
-    [100, 0.004]      // 1 in 250
+    [10, 0.950],      // 19 in 20: 9 in 10 to start with, plus what the rare ones gave up
+    [20, 0.025],      // 1 in 40
+    [30, 0.0125],     // 1 in 80
+    [40, 0.0065],     // about 1 in 154
+    [50, 0.004],      // 1 in 250
+    [100, 0.002]      // 1 in 500
   ];
   function luckyGap(){ return LUCKY_EVERY - 2 + Math.floor(Math.random() * 5); }
   function luckyRoll(){
@@ -4084,11 +4086,11 @@
   function luckyPrize(n){
     const words = {
       10: 'A handful of mallows. Keep playing: another one turns up every ten games or so.',
-      20: 'A double handful! Only one lucky chest in 20 holds this many.',
-      30: 'Thirty! Only one lucky chest in 40 is this full.',
-      40: 'Forty mallows! That is a one in 77 chest.',
-      50: 'Fifty mallows! Only one lucky chest in 125 is packed like this.',
-      100: 'The jackpot! One lucky chest in 250 holds a hundred mallows, and this is it.'
+      20: 'A double handful! Only one lucky chest in 40 holds this many.',
+      30: 'Thirty! Only one lucky chest in 80 is this full.',
+      40: 'Forty mallows! That is a one in 150 chest.',
+      50: 'Fifty mallows! Only one lucky chest in 250 is packed like this.',
+      100: 'The jackpot! One lucky chest in 500 holds a hundred mallows, and this is it.'
     };
     return { mallows: n, art: 'lucky', head: 'Lucky chest!', inside: 'It jingles when you shake it.',
       title: '+' + n + ' mallows!', text: words[n] || words[10] };
